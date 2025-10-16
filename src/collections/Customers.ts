@@ -7,6 +7,6 @@ export const Customers: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', required: true },
-    { name: 'license', type: 'upload', relationTo: 'media', required: true },
+    { name: 'license', type: 'upload', relationTo: 'media', required: false },
   ],
 }
