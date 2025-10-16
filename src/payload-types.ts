@@ -147,6 +147,7 @@ export interface VehicleAuthOperations {
 export interface User {
   id: number;
   name: string;
+  role?: ('admin' | 'staff') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -216,7 +217,10 @@ export interface Vehicle {
 export interface Customer {
   id: number;
   name: string;
-  license: number | Media;
+  customer_id_number: string;
+  customer_license_number: string;
+  license?: (number | null) | Media;
+  createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -301,6 +305,7 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -365,7 +370,10 @@ export interface VehiclesSelect<T extends boolean = true> {
  */
 export interface CustomersSelect<T extends boolean = true> {
   name?: T;
+  customer_id_number?: T;
+  customer_license_number?: T;
   license?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
