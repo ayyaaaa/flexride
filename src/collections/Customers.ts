@@ -3,9 +3,11 @@ import type { User } from './Users'
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
+
   admin: {
     useAsTitle: 'name',
   },
+
   access: {
     read: ({ req }) => {
       const user = req.user as unknown as User
@@ -27,14 +29,10 @@ export const Customers: CollectionConfig = {
     delete: ({ req }) => (req.user as unknown as User)?.role === 'admin',
   },
 
-  // ----------------------------
-  // ✅ Hooks
-  // ----------------------------
   hooks: {
     beforeChange: [
       ({ data, req }) => {
         const user = req.user as unknown as User
-        // Automatically assign creator
         if (!data.createdBy && user?.id) {
           data.createdBy = user.id
         }
@@ -43,15 +41,35 @@ export const Customers: CollectionConfig = {
     ],
   },
 
-  // ----------------------------
-  // ✅ Fields
-  // ----------------------------
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
     },
+
+    // ✅ New Contact Number Field
+    {
+      name: 'contact_number',
+      type: 'text',
+      label: 'Contact Number',
+      required: true,
+      unique: false,
+      validate: (value: string | null | undefined): true | string => {
+        if (typeof value !== 'string' || value.trim().length === 0) {
+          return 'Please provide a contact number'
+        }
+
+        // You can adjust this regex depending on your country’s phone format
+    const regex = /^(?:\+?960)?[3679]\d{6}$/
+        if (!regex.test(value)) {
+          return 'Please enter a valid contact number (7–11 digits)'
+        }
+
+        return true
+      },
+    },
+
     {
       name: 'customer_id_number',
       type: 'text',
@@ -93,7 +111,7 @@ export const Customers: CollectionConfig = {
       relationTo: 'users',
       required: true,
       admin: {
-        condition: () => false, // hidden from UI
+        condition: () => false,
       },
     },
   ],

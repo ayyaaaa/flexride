@@ -64,11 +64,11 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     users: UserAuthOperations;
-    vehicles: VehicleAuthOperations;
   };
   blocks: {};
   collections: {
     users: User;
+    rentals: Rental;
     media: Media;
     vehicles: Vehicle;
     customers: Customer;
@@ -79,6 +79,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    rentals: RentalsSelect<false> | RentalsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     vehicles: VehiclesSelect<false> | VehiclesSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
@@ -92,37 +93,15 @@ export interface Config {
   globals: {};
   globalsSelect: {};
   locale: null;
-  user:
-    | (User & {
-        collection: 'users';
-      })
-    | (Vehicle & {
-        collection: 'vehicles';
-      });
+  user: User & {
+    collection: 'users';
+  };
   jobs: {
     tasks: unknown;
     workflows: unknown;
   };
 }
 export interface UserAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
-  registerFirstUser: {
-    email: string;
-    password: string;
-  };
-  unlock: {
-    email: string;
-    password: string;
-  };
-}
-export interface VehicleAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -168,6 +147,50 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rentals".
+ */
+export interface Rental {
+  id: number;
+  /**
+   * Select a customer — fields will auto-fill below
+   */
+  customerName: number | Customer;
+  customerIdNumber: string;
+  licenseNumber: string;
+  contactNo: string;
+  motorcycle: number | Vehicle;
+  pickupDate: string;
+  duration: number;
+  returnDate?: string | null;
+  totalPrice?: number | null;
+  /**
+   * Enter new total manually if discount given.
+   */
+  adjustments?: number | null;
+  paid?: number | null;
+  unpaid?: number | null;
+  status?: ('active' | 'returned' | 'expired') | null;
+  returned?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers".
+ */
+export interface Customer {
+  id: number;
+  name: string;
+  contact_number: string;
+  customer_id_number: string;
+  customer_license_number: string;
+  license?: (number | null) | Media;
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
@@ -191,35 +214,13 @@ export interface Media {
  */
 export interface Vehicle {
   id: number;
-  number: string;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "customers".
- */
-export interface Customer {
-  id: number;
-  name: string;
-  customer_id_number: string;
-  customer_license_number: string;
-  license?: (number | null) | Media;
+  model: string;
+  color: string;
+  year: number;
+  remoteNo?: string | null;
+  trackerNo?: string | null;
+  lastOilChange?: string | null;
+  status: 'available' | 'in_use' | 'maintenance' | 'out_of_service';
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -236,6 +237,10 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
+        relationTo: 'rentals';
+        value: number | Rental;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -248,15 +253,10 @@ export interface PayloadLockedDocument {
         value: number | Customer;
       } | null);
   globalSlug?: string | null;
-  user:
-    | {
-        relationTo: 'users';
-        value: number | User;
-      }
-    | {
-        relationTo: 'vehicles';
-        value: number | Vehicle;
-      };
+  user: {
+    relationTo: 'users';
+    value: number | User;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -266,15 +266,10 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user:
-    | {
-        relationTo: 'users';
-        value: number | User;
-      }
-    | {
-        relationTo: 'vehicles';
-        value: number | Vehicle;
-      };
+  user: {
+    relationTo: 'users';
+    value: number | User;
+  };
   key?: string | null;
   value?:
     | {
@@ -325,6 +320,28 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rentals_select".
+ */
+export interface RentalsSelect<T extends boolean = true> {
+  customerName?: T;
+  customerIdNumber?: T;
+  licenseNumber?: T;
+  contactNo?: T;
+  motorcycle?: T;
+  pickupDate?: T;
+  duration?: T;
+  returnDate?: T;
+  totalPrice?: T;
+  adjustments?: T;
+  paid?: T;
+  unpaid?: T;
+  status?: T;
+  returned?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -346,23 +363,16 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "vehicles_select".
  */
 export interface VehiclesSelect<T extends boolean = true> {
-  number?: T;
+  model?: T;
+  color?: T;
+  year?: T;
+  remoteNo?: T;
+  trackerNo?: T;
+  lastOilChange?: T;
+  status?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -370,6 +380,7 @@ export interface VehiclesSelect<T extends boolean = true> {
  */
 export interface CustomersSelect<T extends boolean = true> {
   name?: T;
+  contact_number?: T;
   customer_id_number?: T;
   customer_license_number?: T;
   license?: T;

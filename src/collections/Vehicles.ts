@@ -5,10 +5,10 @@ export const Vehicles: CollectionConfig = {
   slug: 'vehicles',
 
   admin: {
-    useAsTitle: 'Model',
+    useAsTitle: 'model',
   },
 
-  // ----------------------------
+  // ----------------------------]
   // ✅ Access Control (Admin / Staff)
   // ----------------------------
   access: {
@@ -52,36 +52,36 @@ export const Vehicles: CollectionConfig = {
   // ----------------------------
   fields: [
     {
-      name: 'Model',
+      name: 'model',
       type: 'text',
       required: true,
     },
     {
-      name: 'Color',
+      name: 'color',
       type: 'text',
       required: true,
     },
     {
-      name: 'Year',
+      name: 'year',
       type: 'number',
       required: true,
       min: 1900,
       max: new Date().getFullYear() + 1,
     },
     {
-      name: 'RemoteNo',
+      name: 'remoteNo',
       label: 'Remote No',
       type: 'text',
       required: false,
     },
     {
-      name: 'TrackerNo',
+      name: 'trackerNo',
       label: 'Tracker No',
       type: 'text',
       required: false,
     },
     {
-      name: 'LastOilChange',
+      name: 'lastOilChange',
       label: 'Last Oil Change',
       type: 'date',
       required: false,
@@ -90,7 +90,7 @@ export const Vehicles: CollectionConfig = {
       },
     },
     {
-      name: 'Status',
+      name: 'status',
       type: 'select',
       required: true,
       defaultValue: 'available',
