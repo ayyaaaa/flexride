@@ -3,36 +3,60 @@ import type { User } from './Users'
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
+
   admin: {
     useAsTitle: 'name',
   },
+
+  // ----------------------------
+  // ✅ Access Control
+  // ----------------------------
   access: {
     read: ({ req }) => {
-      const user = req.user as User
+      const user = req.user as unknown as User
       if (user?.role === 'admin') return true
       return { createdBy: { equals: user?.id } }
     },
-    create: ({ req }) => ['admin', 'staff'].includes((req.user as User)?.role),
+
+    create: ({ req }) => {
+      const user = req.user as unknown as User
+      return ['admin', 'staff'].includes(user?.role)
+    },
+
     update: ({ req }) => {
-      const user = req.user as User
+      const user = req.user as unknown as User
       if (user?.role === 'admin') return true
       return { createdBy: { equals: user?.id } }
     },
-    delete: ({ req }) => (req.user as User)?.role === 'admin',
+
+    delete: ({ req }) => (req.user as unknown as User)?.role === 'admin',
   },
+
+  // ----------------------------
+  // ✅ Hooks
+  // ----------------------------
   hooks: {
     beforeChange: [
       ({ data, req }) => {
-        const user = req.user as User
-        if (!data.createdBy && user) {
+        const user = req.user as unknown as User
+        // Automatically assign creator
+        if (!data.createdBy && user?.id) {
           data.createdBy = user.id
         }
         return data
       },
     ],
   },
+
+  // ----------------------------
+  // ✅ Fields
+  // ----------------------------
   fields: [
-    { name: 'name', type: 'text', required: true },
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+    },
     {
       name: 'customer_id_number',
       type: 'text',
@@ -40,8 +64,9 @@ export const Customers: CollectionConfig = {
       unique: true,
       required: true,
       validate: (value: string | null | undefined): true | string => {
-        if (typeof value !== 'string' || value.length === 0)
+        if (typeof value !== 'string' || value.length === 0) {
           return 'Please provide a valid ID card number'
+        }
         const regex = /^A\d{6}$/
         if (!regex.test(value)) return 'Please provide a valid ID card number'
         return true
@@ -54,8 +79,9 @@ export const Customers: CollectionConfig = {
       unique: true,
       required: true,
       validate: (value: string | null | undefined): true | string => {
-        if (typeof value !== 'string' || value.length === 0)
+        if (typeof value !== 'string' || value.length === 0) {
           return 'Please provide a valid License card number'
+        }
         const regex = /^A\d{6}$/
         if (!regex.test(value)) return 'Please provide a valid License card number'
         return true
@@ -71,7 +97,9 @@ export const Customers: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       required: true,
-      admin: { condition: () => false }, // hidden in UI
+      admin: {
+        condition: () => false, // hidden from UI
+      },
     },
   ],
 }
