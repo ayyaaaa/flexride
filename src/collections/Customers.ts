@@ -3,14 +3,9 @@ import type { User } from './Users'
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
-
   admin: {
     useAsTitle: 'name',
   },
-
-  // ----------------------------
-  // ✅ Access Control
-  // ----------------------------
   access: {
     read: ({ req }) => {
       const user = req.user as unknown as User
