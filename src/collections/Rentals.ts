@@ -1,12 +1,21 @@
 import type { CollectionConfig } from 'payload'
+import { APIError } from 'payload'
+import RentalsLiveUpdater from '@/admin/RentalsLiveUpdater'
 
 export const Rentals: CollectionConfig = {
   slug: 'rentals',
+
   admin: {
     useAsTitle: 'id',
   },
 
   fields: [
+    {
+      name: 'liveUpdater',
+      type: 'ui',
+      admin: { components: { Field: '@/admin/RentalsLiveUpdater' } },
+    },
+
     // ----------------------------
     // Customer Info
     // ----------------------------
@@ -16,28 +25,10 @@ export const Rentals: CollectionConfig = {
       relationTo: 'customers',
       required: true,
       label: 'Customer',
-      admin: {
-        description: 'Select a customer — fields will auto-fill below',
-      },
     },
-    {
-      name: 'customerIdNumber',
-      type: 'text',
-      label: 'Customer ID Number',
-      required: true,
-    },
-    {
-      name: 'licenseNumber',
-      type: 'text',
-      label: 'Customer License Number',
-      required: true,
-    },
-    {
-      name: 'contactNo',
-      type: 'text',
-      label: 'Contact Number',
-      required: true,
-    },
+    { name: 'customerIdNumber', type: 'text', label: 'Customer ID Number', required: true },
+    { name: 'licenseNumber', type: 'text', label: 'Customer License Number', required: true },
+    { name: 'contactNo', type: 'text', label: 'Contact Number', required: true },
 
     // ----------------------------
     // Vehicle & Rent Info
@@ -49,47 +40,12 @@ export const Rentals: CollectionConfig = {
       required: true,
       label: 'Vehicle',
     },
-    {
-      name: 'pickupDate',
-      type: 'date',
-      required: true,
-      label: 'Pickup Date & Time',
-    },
-    {
-      name: 'duration',
-      type: 'number',
-      required: true,
-      label: 'Duration (Days)',
-      defaultValue: 1,
-    },
-    {
-      name: 'returnDate',
-      type: 'date',
-      label: 'Return Date',
-    },
-    {
-      name: 'totalPrice',
-      type: 'number',
-      label: 'Total Price (MVR)',
-    },
-    {
-      name: 'adjustments',
-      type: 'number',
-      label: 'Adjustments (Discount or Extra) (MVR)',
-      admin: {
-        description: 'Enter new total manually if discount given.',
-      },
-    },
-    {
-      name: 'paid',
-      type: 'number',
-      label: 'Paid (MVR)',
-    },
-    {
-      name: 'unpaid',
-      type: 'number',
-      label: 'Unpaid (MVR)',
-    },
+    { name: 'pickupDate', type: 'date', required: true, label: 'Pickup Date & Time' },
+    { name: 'duration', type: 'number', required: true, label: 'Duration (Days)', defaultValue: 1 },
+    { name: 'returnDate', type: 'date', label: 'Return Date' },
+    { name: 'totalPrice', type: 'number', label: 'Total Price (MVR)' },
+    { name: 'paid', type: 'number', label: 'Paid (MVR)' },
+    { name: 'unpaid', type: 'number', label: 'Unpaid (MVR)' },
     {
       name: 'status',
       type: 'select',
@@ -99,77 +55,105 @@ export const Rentals: CollectionConfig = {
         { label: 'Expired', value: 'expired' },
       ],
       defaultValue: 'active',
-      label: 'Status',
     },
-    {
-      name: 'returned',
-      type: 'checkbox',
-      defaultValue: false,
-      label: 'Returned?',
-    },
+    { name: 'returned', type: 'checkbox', defaultValue: false, label: 'Returned?' },
   ],
 
-  // ----------------------------
-  // ✅ Hooks
-  // ----------------------------
   hooks: {
+    // ----------------------------
+    // 1️⃣ Auto-fill & Validation Logic
+    // ----------------------------
     beforeValidate: [
-      async (args) => {
-        const { data: inputData, req } = args
-        const data = inputData || {} // ensure data is defined
+      async ({ data: inputData, req }) => {
+        const data = inputData || {}
         const DAILY_RATE = 280
 
-        // 🧩 Auto-fill customer info
+        // 🔹 Auto-fill customer info
         if (data.customerName) {
           try {
             const customer = await req.payload.findByID({
               collection: 'customers',
               id: data.customerName,
             })
-
             if (customer) {
               data.customerIdNumber = customer.customer_id_number
               data.licenseNumber = customer.customer_license_number
-              if (customer.contact_number) {
-                data.contactNo = customer.contact_number
-              }
+              if (customer.contact_number) data.contactNo = customer.contact_number
             }
-          } catch (error) {
-            console.error('❌ Failed to auto-fill customer details:', error)
+          } catch (err) {
+            console.error('❌ Failed to auto-fill customer info:', err)
           }
         }
 
-        // 🗓️ Auto-calculate return date
+        // 🔹 Return date
         if (data.pickupDate && data.duration) {
           const start = new Date(data.pickupDate)
-          const returnDate = new Date(start)
-          returnDate.setDate(start.getDate() + data.duration)
-          data.returnDate = returnDate.toISOString()
+          const ret = new Date(start)
+          ret.setDate(start.getDate() + data.duration)
+          data.returnDate = ret.toISOString()
         }
 
-        // 💰 Auto total calculation
-        if (data.duration) {
-          data.totalPrice = DAILY_RATE * data.duration
-        }
+        // 🔹 Pricing
+        if (data.duration) data.totalPrice = DAILY_RATE * data.duration
+        if (data.paid) data.unpaid = (data.totalPrice || 0) - data.paid
 
-        // ✏️ Apply manual adjustment (new total)
-        if (data.adjustments && data.adjustments > 0) {
-          data.totalPrice = data.adjustments
-        }
-
-        // 🔄 Status logic
+        // 🔹 Status
         const now = new Date()
-        const ret = data.returnDate ? new Date(data.returnDate) : null
-
-        if (data.returned) {
-          data.status = 'expired'
-        } else if (ret && now > ret) {
-          data.status = 'expired'
-        } else {
-          data.status = 'active'
-        }
+        const returnDate = data.returnDate ? new Date(data.returnDate) : null
+        if (data.returned) data.status = 'returned'
+        else if (returnDate && now > returnDate) data.status = 'expired'
+        else data.status = 'active'
 
         return data
+      },
+    ],
+
+    // ----------------------------
+    // 2️⃣ Prevent double rental
+    // ----------------------------
+    beforeChange: [
+      async ({ data, req, operation, originalDoc }) => {
+        if (!data?.motorcycle) return data
+        const motorcycleId = data.motorcycle
+
+        const where: any = {
+          and: [{ motorcycle: { equals: motorcycleId } }, { status: { not_equals: 'returned' } }],
+        }
+        if (operation === 'update' && originalDoc)
+          where.and.push({ id: { not_equals: originalDoc.id } })
+
+        const existing = await req.payload.find({
+          collection: 'rentals',
+          where,
+          depth: 0,
+          limit: 1,
+        })
+
+        if (existing.docs.length > 0)
+          throw new APIError('This vehicle is currently rented and has not been returned.', 400)
+
+        return data
+      },
+    ],
+
+    // ----------------------------
+    // 3️⃣ After-save: Update vehicle status
+    // ----------------------------
+    afterChange: [
+      async ({ doc, req }) => {
+        const motorcycleId = doc.motorcycle
+        if (!motorcycleId) return
+
+        const newStatus = doc.status === 'returned' ? 'available' : 'in_use'
+        try {
+          await req.payload.update({
+            collection: 'vehicles',
+            id: motorcycleId,
+            data: { status: newStatus },
+          })
+        } catch (err) {
+          console.error('⚠️ Failed to update vehicle status:', err)
+        }
       },
     ],
   },

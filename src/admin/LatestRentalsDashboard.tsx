@@ -34,7 +34,39 @@ export default function LatestRentalsDashboard() {
     loadRentals()
   }, [])
 
-  if (loading) return <p>Loading latest rentals...</p>
+  if (loading) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '150px',
+          background: 'var(--theme-elevation-100)',
+          borderRadius: 6,
+        }}
+      >
+        <div
+          style={{
+            width: '32px',
+            height: '32px',
+            border: '4px solid var(--theme-elevation-300)',
+            borderTop: '4px solid var(--theme-success-500)',
+            borderRadius: '50%',
+            animation: 'spin 1s linear infinite',
+          }}
+        />
+        <style>
+          {`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}
+        </style>
+      </div>
+    )
+  }
   if (error) return <p style={{ color: 'red' }}>{error}</p>
 
   if (!rentals.length) {

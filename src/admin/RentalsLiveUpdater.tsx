@@ -1,0 +1,68 @@
+'use client'
+import React, { useEffect } from 'react'
+import { useField } from '@payloadcms/ui'
+import type { FieldClientComponent } from 'payload'
+
+// ------------------------------------------------------------
+// Live-updating field component for Rentals form
+// ------------------------------------------------------------
+const RentalsLiveUpdater: FieldClientComponent = () => {
+  const DAILY_RATE = 280
+
+  // 🔹 Watch input fields reactively
+  const customerName = useField<string>({ path: 'customerName' })
+  const pickupDate = useField<string>({ path: 'pickupDate' })
+  const duration = useField<number>({ path: 'duration' })
+  const paid = useField<number>({ path: 'paid' })
+
+  // 🔹 Target fields to auto-update
+  const customerIdField = useField<string>({ path: 'customerIdNumber' })
+  const licenseField = useField<string>({ path: 'licenseNumber' })
+  const contactField = useField<string>({ path: 'contactNo' })
+  const returnDateField = useField<string>({ path: 'returnDate' })
+  const totalField = useField<number>({ path: 'totalPrice' })
+  const unpaidField = useField<number>({ path: 'unpaid' })
+
+  // 🟢 Auto-fill customer info when selected
+  useEffect(() => {
+    if (!customerName.value) return
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/customers/${customerName.value}`)
+        if (!res.ok) return
+        const json = await res.json()
+        const customer = json?.doc || json
+        if (customer) {
+          customerIdField.setValue(customer.customer_id_number || '')
+          licenseField.setValue(customer.customer_license_number || '')
+          contactField.setValue(customer.contact_number || '')
+        }
+      } catch (err) {
+        console.error('❌ Failed to autofill customer info:', err)
+      }
+    })()
+  }, [customerName.value])
+
+  // 🟢 Auto-calc return date when pickup/duration changes
+  useEffect(() => {
+    if (!pickupDate.value || !duration.value) return
+    const start = new Date(pickupDate.value)
+    const ret = new Date(start)
+    ret.setDate(start.getDate() + Number(duration.value))
+    returnDateField.setValue(ret.toISOString())
+  }, [pickupDate.value, duration.value])
+
+  // 🟢 Auto-calc total and unpaid live
+  useEffect(() => {
+    const d = Number(duration.value) || 0
+    const p = Number(paid.value) || 0
+    const total = DAILY_RATE * d
+    totalField.setValue(total)
+    unpaidField.setValue(total - p)
+  }, [duration.value, paid.value])
+
+  return null
+}
+
+// ✅ Clean export cast fixes type mismatch during build
+export default RentalsLiveUpdater as unknown as FieldClientComponent

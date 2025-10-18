@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     vehicles: Vehicle;
     customers: Customer;
+    invoices: Invoice;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -83,6 +84,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     vehicles: VehiclesSelect<false> | VehiclesSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -151,9 +153,6 @@ export interface User {
  */
 export interface Rental {
   id: number;
-  /**
-   * Select a customer — fields will auto-fill below
-   */
   customerName: number | Customer;
   customerIdNumber: string;
   licenseNumber: string;
@@ -163,10 +162,6 @@ export interface Rental {
   duration: number;
   returnDate?: string | null;
   totalPrice?: number | null;
-  /**
-   * Enter new total manually if discount given.
-   */
-  adjustments?: number | null;
   paid?: number | null;
   unpaid?: number | null;
   status?: ('active' | 'returned' | 'expired') | null;
@@ -227,6 +222,24 @@ export interface Vehicle {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: number;
+  invoiceNumber: string;
+  rental?: (number | null) | Rental;
+  customerName?: string | null;
+  vehicle?: string | null;
+  pickupDate?: string | null;
+  returnDate?: string | null;
+  duration?: number | null;
+  totalPrice?: number | null;
+  status?: ('paid' | 'unpaid') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -251,6 +264,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'customers';
         value: number | Customer;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -332,7 +349,6 @@ export interface RentalsSelect<T extends boolean = true> {
   duration?: T;
   returnDate?: T;
   totalPrice?: T;
-  adjustments?: T;
   paid?: T;
   unpaid?: T;
   status?: T;
@@ -385,6 +401,23 @@ export interface CustomersSelect<T extends boolean = true> {
   customer_license_number?: T;
   license?: T;
   createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  invoiceNumber?: T;
+  rental?: T;
+  customerName?: T;
+  vehicle?: T;
+  pickupDate?: T;
+  returnDate?: T;
+  duration?: T;
+  totalPrice?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }

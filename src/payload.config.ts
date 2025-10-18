@@ -12,6 +12,9 @@ import { Media } from './collections/Media'
 import { Vehicles } from './collections/Vehicles'
 import { Customers } from './collections/Customers'
 import LatestRentalsDashboard from './admin/LatestRentalsDashboard'
+import { Invoices } from './collections/Invoices'
+import InvoicesDashboard from './admin/InvoicesDashboard'
+import ErrorBoundaryWrapper from './admin/ErrorBoundaryWrapper'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -27,12 +30,21 @@ export default buildConfig({
         {
           path: '/admin/LatestRentalsDashboard',
         },
+        {
+          path: '/admin/InvoicesDashboard',
+        },
+      ],
+      beforeLogin: [
+        {
+          path: '/admin/ErrorBoundaryWrapper',
+        },
       ],
     },
   },
   secret: process.env.PAYLOAD_SECRET || '',
 
-  collections: [Users, Rentals, Media, Vehicles, Customers],
+  collections: [Users, Rentals, Media, Vehicles, Customers, Invoices],
+
   editor: lexicalEditor(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
