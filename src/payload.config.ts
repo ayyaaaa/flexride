@@ -11,11 +11,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Vehicles } from './collections/Vehicles'
 import { Customers } from './collections/Customers'
-import LatestRentalsDashboard from './admin/LatestRentalsDashboard'
 import { Invoices } from './collections/Invoices'
-import InvoicesDashboard from './admin/InvoicesDashboard'
-import ErrorBoundaryWrapper from './admin/ErrorBoundaryWrapper'
-import DashboardExpiringRentals from './admin/DashboardExpiringRentals'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -29,13 +25,7 @@ export default buildConfig({
     components: {
       beforeDashboard: [
         {
-          path: '/admin/LatestRentalsDashboard',
-        },
-        {
-          path: '/admin/InvoicesDashboard',
-        },
-        {
-          path: '/admin/DashBoardExpiringRentals',
+          path: '/admin/DashboardLayout',
         },
       ],
       beforeLogin: [

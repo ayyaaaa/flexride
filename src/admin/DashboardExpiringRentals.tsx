@@ -34,11 +34,11 @@ export default function DashboardExpiringRentals() {
         marginTop: '1rem',
         padding: '1rem',
         borderRadius: '10px',
-        border: '1px solid )',
-        background: 'var(--theme-elevation-50)',
+        background: 'var(--theme-elevation-100)',
+        width: '38%',
       }}
     >
-      <h3 style={{ marginBottom: '0.75rem' }}> Rentals Expiring Today</h3>
+      <h3 style={{ marginBottom: '0.75rem' }}>Rentals Expiring Today</h3>
 
       {loading ? (
         <p>Loading...</p>
@@ -70,6 +70,15 @@ export default function DashboardExpiringRentals() {
           })}
         </ul>
       )}
+
+      {/* 👇 Add this style block */}
+      <style jsx>{`
+        @media (max-width: 768px) {
+          div {
+            width: 100% !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }
