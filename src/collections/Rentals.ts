@@ -1,6 +1,5 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
-import RentalsLiveUpdater from '@/admin/RentalsLiveUpdater'
 
 export const Rentals: CollectionConfig = {
   slug: 'rentals',

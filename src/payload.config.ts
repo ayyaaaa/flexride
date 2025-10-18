@@ -15,6 +15,7 @@ import LatestRentalsDashboard from './admin/LatestRentalsDashboard'
 import { Invoices } from './collections/Invoices'
 import InvoicesDashboard from './admin/InvoicesDashboard'
 import ErrorBoundaryWrapper from './admin/ErrorBoundaryWrapper'
+import DashboardExpiringRentals from './admin/DashboardExpiringRentals'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -32,6 +33,9 @@ export default buildConfig({
         },
         {
           path: '/admin/InvoicesDashboard',
+        },
+        {
+          path: '/admin/DashBoardExpiringRentals',
         },
       ],
       beforeLogin: [

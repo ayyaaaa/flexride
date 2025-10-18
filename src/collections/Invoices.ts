@@ -1,28 +1,37 @@
 import type { CollectionConfig } from 'payload'
+import { APIError } from 'payload'
 
 export const Invoices: CollectionConfig = {
   slug: 'invoices',
 
   admin: {
     useAsTitle: 'invoiceNumber',
-    components: {
-      afterList: ['@/admin/InvoicePDFButton'], // ✅ Custom button for PDF generation
-    },
   },
 
   fields: [
+    // Invisible field to mount the live updater
+    {
+      name: 'liveUpdater',
+      type: 'ui',
+      admin: {
+        components: { Field: '@/admin/InvoicesLiveUpdater' },
+        disableListColumn: true, // ✅ hides from list view
+      },
+    },
+
     {
       name: 'invoiceNumber',
       type: 'text',
-      required: true,
       unique: true,
       label: 'Invoice Number',
+      required: false, // auto-filled by hook
     },
     {
       name: 'rental',
       type: 'relationship',
       relationTo: 'rentals',
       label: 'Rental',
+      required: true,
     },
     { name: 'customerName', type: 'text', label: 'Customer' },
     { name: 'vehicle', type: 'text', label: 'Vehicle' },
@@ -43,33 +52,50 @@ export const Invoices: CollectionConfig = {
 
   hooks: {
     beforeChange: [
+      // ✅ 1️⃣ Prevent duplicate invoices for same rental
       async ({ data, operation, req }) => {
-        // Only generate on create
+        if (!data?.rental) return data
+
+        const payload = req.payload
+
+        const existing = await payload.find({
+          collection: 'invoices',
+          where: { rental: { equals: data.rental } },
+          limit: 1,
+        })
+
+        if (existing?.docs?.length > 0) {
+          // Skip if updating the same document
+          const existingDoc = existing.docs[0]
+          if (operation === 'update' && existingDoc.id === data.id) return data
+
+          // Otherwise block new creation
+          throw new APIError('An invoice already exists for this rental.', 400)
+        }
+
+        return data
+      },
+
+      // ✅ 2️⃣ Auto-generate invoice number (INV-0001 style)
+      async ({ data, operation, req }) => {
         if (operation === 'create' && !data.invoiceNumber) {
           const payload = req.payload
 
-          // 🧾 Find the most recent invoice
           const latest = await payload.find({
             collection: 'invoices',
             sort: '-createdAt',
             limit: 1,
           })
 
-          // Extract numeric portion
           let nextNumber = 1
           if (latest?.docs?.[0]?.invoiceNumber) {
             const last = latest.docs[0].invoiceNumber
             const match = last.match(/(\d+)$/)
-            if (match) {
-              nextNumber = parseInt(match[1], 10) + 1
-            }
+            if (match) nextNumber = parseInt(match[1], 10) + 1
           }
 
-          // 📅 Generate invoice number like INV-20251018-0001
-          const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-          data.invoiceNumber = `INV-${datePart}-${String(nextNumber).padStart(4, '0')}`
+          data.invoiceNumber = `INV-${String(nextNumber).padStart(4, '0')}`
         }
-
         return data
       },
     ],

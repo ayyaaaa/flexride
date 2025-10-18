@@ -226,8 +226,8 @@ export interface Vehicle {
  */
 export interface Invoice {
   id: number;
-  invoiceNumber: string;
-  rental?: (number | null) | Rental;
+  invoiceNumber?: string | null;
+  rental: number | Rental;
   customerName?: string | null;
   vehicle?: string | null;
   pickupDate?: string | null;
