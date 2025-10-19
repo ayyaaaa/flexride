@@ -29,7 +29,7 @@ export default function DashboardUnpaidInvoices() {
       style={{
         marginTop: '1rem',
         padding: '1rem',
-        borderRadius: '10px',
+        borderRadius: 'var(--style-radius)',
         border: '1px solid var(--theme-elevation-200)',
         background: 'var(--theme-elevation-50)',
       }}
