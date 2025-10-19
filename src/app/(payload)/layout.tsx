@@ -9,8 +9,10 @@ import React from 'react'
 import { importMap } from './admin/importMap.js'
 import './custom.scss'
 
-type Args = {
+type LayoutProps = {
   children: React.ReactNode
+  // 👇 Add this optional payloadcms prop for build-time type satisfaction
+  payloadcms?: unknown
 }
 
 const serverFunction: ServerFunctionClient = async function (args) {
@@ -22,10 +24,10 @@ const serverFunction: ServerFunctionClient = async function (args) {
   })
 }
 
-const Layout = ({ children }: Args) => (
-  <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
-    {children}
-  </RootLayout>
-)
-
-export default Layout
+export default function Layout({ children }: LayoutProps) {
+  return (
+    <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
+      {children}
+    </RootLayout>
+  )
+}

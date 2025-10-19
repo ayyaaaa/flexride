@@ -69,7 +69,7 @@
   gap: 1.5rem;
   padding: 1.5rem;
 
-  @media (max-width: 1200px) {
+  @media (max-width: 1024px) {
     grid-template-columns: repeat(6, 1fr);
   }
   @media (max-width: 768px) {
@@ -93,6 +93,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden; /* Prevent content from overflowing card boundaries */
 
   &-header {
     padding: 1.5rem;
@@ -211,8 +212,8 @@
 
 // Sales Overview
 .invoices-dashboard {
-  grid-column: span 4;
-  @media (max-width: 1200px) { grid-column: span 6; }
+  grid-column: span 6;
+  @media (max-width: 1024px) { grid-column: span 6; }
   @media (max-width: 768px) { grid-column: span 1; }
 
   &__metric {
@@ -242,9 +243,10 @@
 // List Widgets (Pickups, Expiring, Overdue, Unpaid)
 .todays-pickups, .expiring-rentals, .overdue-rentals, .unpaid-invoices {
   grid-column: span 3;
-  @media (max-width: 1200px) { grid-column: span 3; }
+  @media (max-width: 1024px) { grid-column: span 3; }
   @media (max-width: 768px) { grid-column: span 1; }
 }
+
 
 .list-widget {
   &__loading, &__empty {
@@ -301,7 +303,7 @@
 // Latest Rentals Table
 .latest-rentals {
   grid-column: span 12;
-  @media (max-width: 1200px) { grid-column: span 6; }
+  @media (max-width: 1024px) { grid-column: span 6; }
   @media (max-width: 768px) { grid-column: span 1; }
 
   &__table-wrapper {
@@ -340,4 +342,59 @@
       }
     }
   }
+
+  // Responsive Table styles for mobile
+  @media (max-width: 768px) {
+    .card-content--no-padding {
+      padding: 1rem;
+    }
+
+    &__table-wrapper {
+      overflow-x: hidden;
+    }
+
+    &__table {
+      border: 0;
+      
+      thead {
+        display: none;
+      }
+
+      tr {
+        display: block;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        margin-bottom: 1rem;
+
+        &:last-child {
+          margin-bottom: 0;
+          border-bottom: 1px solid var(--border);
+        }
+      }
+
+      td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: right;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border);
+        white-space: normal;
+        
+        &:last-child {
+          border-bottom: 0;
+        }
+
+        &::before {
+          content: attr(data-label);
+          font-weight: 500;
+          color: var(--muted-foreground);
+          text-align: left;
+          padding-right: 1rem;
+        }
+      }
+    }
+  }
 }
+
