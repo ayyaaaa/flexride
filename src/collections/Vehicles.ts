@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-import type { User } from './Users'
 
 export const Vehicles: CollectionConfig = {
   slug: 'vehicles',
@@ -10,23 +9,23 @@ export const Vehicles: CollectionConfig = {
 
   access: {
     read: ({ req }) => {
-      const user = req.user as unknown as User
+      const user = req.user
       if (user?.role === 'admin') return true
       return { createdBy: { equals: user?.id } }
     },
-    create: ({ req }) => ['admin', 'staff'].includes((req.user as any)?.role),
+    create: ({ req }) => ['admin', 'staff'].includes(req?.user?.role || ''),
     update: ({ req }) => {
-      const user = req.user as unknown as User
+      const user = req.user
       if (user?.role === 'admin') return true
       return { createdBy: { equals: user?.id } }
     },
-    delete: ({ req }) => (req.user as any)?.role === 'admin',
+    delete: ({ req }) => req.user?.role === 'admin',
   },
 
   hooks: {
     beforeChange: [
       ({ data, req }) => {
-        const user = req.user as unknown as User
+        const user = req.user
         if (!data.createdBy && user?.id) data.createdBy = user.id
         return data
       },

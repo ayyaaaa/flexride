@@ -1,7 +1,11 @@
+// ========================================
+// DashboardExpiringRentals.tsx
+// ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
+import { Timer } from 'lucide-react'
 
-export default function DashboardExpiringRentals() {
+export function DashboardExpiringRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
 
@@ -14,12 +18,12 @@ export default function DashboardExpiringRentals() {
         const endOfDay = new Date(today.setHours(23, 59, 59, 999)).toISOString()
 
         const res = await fetch(
-          `/api/rentals?where[returnDate][greater_than_equal]=${startOfDay}&where[returnDate][less_than_equal]=${endOfDay}&where[status][not_equals]=returned`,
+          `/api/rentals?where[returnDate][greater_than_equal]=${startOfDay}&where[returnDate][less_than_equal]=${endOfDay}&where[status][not_equals]=returned&depth=1`,
         )
         const json = await res.json()
         setRentals(json.docs || [])
       } catch (err) {
-        console.error('❌ Failed to fetch expiring rentals:', err)
+        console.error('Failed to fetch expiring rentals:', err)
       } finally {
         setLoading(false)
       }
@@ -29,56 +33,48 @@ export default function DashboardExpiringRentals() {
   }, [])
 
   return (
-    <div
-      style={{
-        marginTop: '1rem',
-        padding: '1rem',
-        borderRadius: '10px',
-        background: 'var(--theme-elevation-100)',
-        width: '38%',
-      }}
-    >
-      <h3 style={{ marginBottom: '0.75rem' }}>Rentals Expiring Today</h3>
+    <div className="expiring-rentals card">
+      <div className="card-header">
+        <h3 className="card-title">
+          <Timer />
+          Expiring Today
+          {!loading && rentals.length > 0 && (
+            <span className="badge badge--warning">{rentals.length}</span>
+          )}
+        </h3>
+      </div>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : rentals.length === 0 ? (
-        <p style={{ color: '#aaa' }}>No rentals expiring today</p>
-      ) : (
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-          {rentals.map((rental) => {
-            const isExpired = new Date(rental.returnDate) < new Date()
-            return (
-              <li
-                key={rental.id}
-                style={{
-                  borderBottom: '1px solid var(--theme-elevation-150)',
-                  padding: '0.5rem 0',
-                  fontSize: '0.9rem',
-                  color: isExpired ? 'var(--theme-error-500)' : 'inherit',
-                }}
-              >
-                <strong>{rental.customerName?.name || 'Unknown Customer'}</strong> —{' '}
-                <span>{rental.motorcycle?.model || 'No Vehicle'}</span>
-                <br />
-                <small>
-                  Return by:{' '}
-                  {rental.returnDate ? new Date(rental.returnDate).toLocaleString() : 'N/A'}
-                </small>
+      <div className="card-content list-widget">
+        {loading ? (
+          <div className="list-widget__loading">Loading...</div>
+        ) : rentals.length === 0 ? (
+          <div className="list-widget__empty">No rentals expiring today ✨</div>
+        ) : (
+          <ul className="list-widget__list">
+            {rentals.map((rental) => (
+              <li key={rental.id} className="list-widget__item">
+                <div className="list-widget__item-header">
+                  <div className="list-widget__item-title">
+                    {rental.customerName?.name || 'Unknown Customer'}
+                  </div>
+                  <span className="badge badge--warning">
+                    Return:{' '}
+                    {rental.returnDate
+                      ? new Date(rental.returnDate).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'N/A'}
+                  </span>
+                </div>
+                <div className="list-widget__item-subtitle">
+                  {rental.motorcycle?.model || 'No Vehicle'}
+                </div>
               </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {/* 👇 Add this style block */}
-      <style jsx>{`
-        @media (max-width: 768px) {
-          div {
-            width: 100% !important;
-          }
-        }
-      `}</style>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

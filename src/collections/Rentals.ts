@@ -115,6 +115,7 @@ export const Rentals: CollectionConfig = {
         if (!data?.motorcycle) return data
         const motorcycleId = data.motorcycle
 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const where: any = {
           and: [{ motorcycle: { equals: motorcycleId } }, { status: { not_equals: 'returned' } }],
         }

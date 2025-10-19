@@ -1,86 +1,94 @@
+// ========================================
+// InvoicesDashboard.tsx
+// ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
+import { Button } from '@payloadcms/ui'
+import { DollarSign } from 'lucide-react'
 
-type Invoice = {
+interface Invoice {
   id: string
-  invoiceNumber: string
-  customerName: string
-  totalPrice: number
   createdAt: string
+  totalPrice: number
 }
 
-export default function InvoicesDashboard() {
-  const [invoices, setInvoices] = useState<Invoice[]>([])
-  const [filter, setFilter] = useState<'Weekly' | 'Monthly' | 'Yearly'>('Monthly')
+type FilterPeriod = 'Weekly' | 'Monthly' | 'Yearly'
+
+export function InvoicesDashboard() {
+  const [filter, setFilter] = useState<FilterPeriod>('Monthly')
   const [sales, setSales] = useState(0)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function loadInvoices() {
-      const res = await fetch(`/api/invoices?depth=0&sort=-createdAt&limit=100`, {
-        credentials: 'include',
-      })
-      const data = await res.json()
-      const docs = data?.docs || []
+      setLoading(true)
+      try {
+        const res = await fetch(`/api/invoices?depth=0&sort=-createdAt&limit=100`, {
+          credentials: 'include',
+        })
+        const data = await res.json()
+        const docs: Invoice[] = data?.docs || []
 
-      // Calculate total by period
-      const now = new Date()
-      const filtered = docs.filter((inv: any) => {
-        const date = new Date(inv.createdAt)
-        if (filter === 'Weekly') {
-          const weekAgo = new Date(now)
-          weekAgo.setDate(now.getDate() - 7)
-          return date >= weekAgo
-        }
-        if (filter === 'Monthly') {
-          return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
-        }
-        if (filter === 'Yearly') {
-          return date.getFullYear() === now.getFullYear()
-        }
-      })
-      const total = filtered.reduce((sum: number, inv: any) => sum + (inv.totalPrice || 0), 0)
-      setInvoices(filtered)
-      setSales(total)
+        const now = new Date()
+        const filtered = docs.filter((inv) => {
+          const date = new Date(inv.createdAt)
+          if (filter === 'Weekly') {
+            const weekAgo = new Date(now)
+            weekAgo.setDate(now.getDate() - 7)
+            return date >= weekAgo
+          }
+          if (filter === 'Monthly') {
+            return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+          }
+          if (filter === 'Yearly') {
+            return date.getFullYear() === now.getFullYear()
+          }
+          return false
+        })
+        const total = filtered.reduce((sum, inv) => sum + (inv.totalPrice || 0), 0)
+        setSales(total)
+      } catch (error) {
+        console.error('Failed to load invoices:', error)
+      } finally {
+        setLoading(false)
+      }
     }
 
     loadInvoices()
   }, [filter])
 
   return (
-    <div
-      style={{
-        padding: '1.5rem',
-        width: '30%',
-        background: 'var(--theme-elevation-100)',
-        borderRadius: 10,
-      }}
-    >
-      <h2 style={{ marginBottom: '1rem' }}>Sales Overview</h2>
-      <div style={{ marginBottom: 15, fontSize: '1.1rem', fontWeight: 600 }}>
-        Total Sales {filter}:{' '}
-        <span style={{ color: 'var(--theme-success-500)', fontSize: '2rem' }}>
-          {sales.toFixed(2)} MVR
-        </span>
+    <div className="invoices-dashboard card">
+      <div className="card-header">
+        <h3 className="card-title">
+          <DollarSign />
+          Sales Overview
+        </h3>
       </div>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-        {['Weekly', 'Monthly', 'Yearly'].map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f as any)}
-            style={{
-              padding: '0.4rem 1rem',
-              borderRadius: 8,
-              border: 'none',
-              cursor: 'pointer',
-              background: filter === f ? 'var(--theme-success-600)' : 'var(--theme-elevation-200)',
-              color: filter === f ? '#fff' : '#333',
-              fontWeight: 600,
-              transition: '0.2s',
-            }}
-          >
-            {f.charAt(0).toUpperCase() + f.slice(1)}
-          </button>
-        ))}
+
+      <div className="card-content">
+        <div className="invoices-dashboard__metric">
+          <div className="invoices-dashboard__label">Total Sales {filter}</div>
+          {loading ? (
+            <div className="invoices-dashboard__amount">Loading...</div>
+          ) : (
+            <div className="invoices-dashboard__amount">{sales.toFixed(2)} MVR</div>
+          )}
+        </div>
+
+        <div className="invoices-dashboard__filters">
+          {(['Weekly', 'Monthly', 'Yearly'] as FilterPeriod[]).map((f) => (
+            <Button
+              key={f}
+              onClick={() => setFilter(f)}
+              buttonStyle={filter === f ? 'primary' : 'secondary'}
+              size="small"
+              className="invoices-dashboard__filter-btn"
+            >
+              {f}
+            </Button>
+          ))}
+        </div>
       </div>
     </div>
   )

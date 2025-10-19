@@ -1,0 +1,343 @@
+/**
+ * Custom styles for PayloadCMS Admin Panel (Shadcn-Inspired)
+ * Path: src/app/(payload)/custom.scss
+ */
+
+// ========================================
+// 1. THEME & COLOR DEFINITIONS
+// ========================================
+
+:root {
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(222.2 84% 4.9%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222.2 84% 4.9%);
+  --primary: hsl(221.2 60% 40%); /* #2958a3 */
+  --primary-foreground: hsl(210 40% 98%);
+  --secondary: hsl(210 40% 96.1%);
+  --secondary-foreground: hsl(222.2 47.4% 11.2%);
+  --muted: hsl(210 40% 96.1%);
+  --muted-foreground: hsl(215.4 16.3% 46.9%);
+  --accent: hsl(210 40% 96.1%);
+  --accent-foreground: hsl(222.2 47.4% 11.2%);
+  --destructive: hsl(0 84.2% 60.2%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --success: hsl(142.1 76.2% 36.3%);
+  --success-foreground: hsl(210 40% 98%);
+  --warning: hsl(38 92% 50%);
+  --warning-foreground: hsl(48 98% 10%);
+  --info: hsl(217.2 91.2% 59.8%);
+  --info-foreground: hsl(210 40% 98%);
+  --border: hsl(214.3 31.8% 91.4%);
+  --ring: hsl(221.2 60% 40%);
+  --radius: 0.75rem;
+}
+
+[data-theme='dark'] {
+  --background: hsl(222.2 84% 4.9%);
+  --foreground: hsl(210 40% 98%);
+  --card: hsl(222.2 84% 4.9%);
+  --card-foreground: hsl(210 40% 98%);
+  --primary: hsl(217.2 91.2% 59.8%);
+  --primary-foreground: hsl(222.2 47.4% 11.2%);
+  --secondary: hsl(217.2 32.6% 17.5%);
+  --secondary-foreground: hsl(210 40% 98%);
+  --muted: hsl(217.2 32.6% 17.5%);
+  --muted-foreground: hsl(215 20.2% 65.1%);
+  --accent: hsl(217.2 32.6% 17.5%);
+  --accent-foreground: hsl(210 40% 98%);
+  --destructive: hsl(0 62.8% 30.6%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --success: hsl(142.1 70.2% 26.3%);
+  --success-foreground: hsl(210 40% 98%);
+  --warning: hsl(48 96% 40%);
+  --warning-foreground: hsl(48 98% 10%);
+  --info: hsl(217.2 91.2% 59.8%);
+  --info-foreground: hsl(210 40% 98%);
+  --border: hsl(217.2 32.6% 17.5%);
+  --ring: hsl(217.2 91.2% 59.8%);
+}
+
+
+// ========================================
+// 2. LAYOUT & GRID
+// ========================================
+
+.dashboard-container {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.5rem;
+  padding: 1.5rem;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1rem;
+  }
+}
+
+
+// ========================================
+// 3. CORE COMPONENTS
+// ========================================
+
+.card {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px 0 hsla(var(--foreground), 0.05);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  &-header {
+    padding: 1.5rem;
+    padding-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--card-foreground);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      color: var(--muted-foreground);
+    }
+  }
+  
+  &-description {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    margin: 0;
+  }
+
+  &-content {
+    padding: 1.5rem;
+    padding-top: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+
+    &--no-padding {
+      padding: 0;
+    }
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+
+  &--primary {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  &--success {
+    background-color: hsla(var(--success), 0.1);
+    color: var(--success);
+    border-color: hsla(var(--success), 0.2);
+  }
+  &--error {
+    background-color: hsla(var(--destructive), 0.1);
+    color: var(--destructive);
+    border-color: hsla(var(--destructive), 0.2);
+  }
+  &--secondary {
+    background-color: hsla(var(--secondary-foreground), 0.1);
+    color: var(--secondary-foreground);
+    border-color: hsla(var(--secondary-foreground), 0.2);
+  }
+  &--warning {
+    background-color: hsla(var(--warning), 0.15);
+    color: var(--warning);
+    border-color: hsla(var(--warning), 0.2);
+  }
+  &--default {
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+}
+
+.loading-spinner, .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex: 1;
+  min-height: 150px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+
+  svg {
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.75rem;
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.empty-state svg {
+  animation: none;
+  color: var(--border);
+}
+
+// ========================================
+// 4. WIDGET-SPECIFIC STYLES
+// ========================================
+
+// Sales Overview
+.invoices-dashboard {
+  grid-column: span 4;
+  @media (max-width: 1200px) { grid-column: span 6; }
+  @media (max-width: 768px) { grid-column: span 1; }
+
+  &__metric {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  &__amount {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+  &__label {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  &__filters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    .btn { // Target Payload's button
+      width: 100%;
+    }
+  }
+}
+
+// List Widgets (Pickups, Expiring, Overdue, Unpaid)
+.todays-pickups, .expiring-rentals, .overdue-rentals, .unpaid-invoices {
+  grid-column: span 3;
+  @media (max-width: 1200px) { grid-column: span 3; }
+  @media (max-width: 768px) { grid-column: span 1; }
+}
+
+.list-widget {
+  &__loading, &__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    min-height: 150px;
+  }
+  
+  &__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__item-title {
+    font-weight: 500;
+    color: var(--card-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  &__item-subtitle {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  
+  &__item-meta {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+}
+
+// Latest Rentals Table
+.latest-rentals {
+  grid-column: span 12;
+  @media (max-width: 1200px) { grid-column: span 6; }
+  @media (max-width: 768px) { grid-column: span 1; }
+
+  &__table-wrapper {
+    overflow-x: auto;
+    flex: 1;
+  }
+  
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+
+    th, td {
+      padding: 1rem 1.5rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--muted-foreground);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      color: var(--foreground);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      &:last-child {
+        border-bottom: none;
+      }
+      &:hover {
+        background-color: var(--accent);
+      }
+    }
+  }
+}

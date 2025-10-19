@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-import type { User } from './Users'
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
@@ -10,29 +9,29 @@ export const Customers: CollectionConfig = {
 
   access: {
     read: ({ req }) => {
-      const user = req.user as unknown as User
+      const user = req.user
       if (user?.role === 'admin') return true
       return { createdBy: { equals: user?.id } }
     },
 
     create: ({ req }) => {
-      const user = req.user as unknown as User
-      return ['admin', 'staff'].includes(user?.role)
+      const user = req.user
+      return ['admin', 'staff'].includes(user?.role || '')
     },
 
     update: ({ req }) => {
-      const user = req.user as unknown as User
+      const user = req.user
       if (user?.role === 'admin') return true
       return { createdBy: { equals: user?.id } }
     },
 
-    delete: ({ req }) => (req.user as unknown as User)?.role === 'admin',
+    delete: ({ req }) => req.user?.role === 'admin',
   },
 
   hooks: {
     beforeChange: [
       ({ data, req }) => {
-        const user = req.user as unknown as User
+        const user = req.user
         if (!data.createdBy && user?.id) {
           data.createdBy = user.id
         }
@@ -61,7 +60,7 @@ export const Customers: CollectionConfig = {
         }
 
         // You can adjust this regex depending on your country’s phone format
-    const regex = /^(?:\+?960)?[3679]\d{6}$/
+        const regex = /^(?:\+?960)?[3679]\d{6}$/
         if (!regex.test(value)) {
           return 'Please enter a valid contact number (7–11 digits)'
         }
