@@ -6,13 +6,12 @@ import type { ServerFunctionClient } from 'payload'
 import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'
 import React from 'react'
 
+// 'd' has been removed from here
 import { importMap } from './admin/importMap.js'
 import './custom.scss'
 
-type LayoutProps = {
+type Args = {
   children: React.ReactNode
-  // 👇 Add this optional payloadcms prop for build-time type satisfaction
-  payloadcms?: unknown
 }
 
 const serverFunction: ServerFunctionClient = async function (args) {
@@ -24,10 +23,10 @@ const serverFunction: ServerFunctionClient = async function (args) {
   })
 }
 
-export default function Layout({ children }: LayoutProps) {
-  return (
-    <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
-      {children}
-    </RootLayout>
-  )
-}
+const Layout = ({ children }: Args) => (
+  <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
+    {children}
+  </RootLayout>
+)
+
+export default Layout
