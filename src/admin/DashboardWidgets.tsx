@@ -5,46 +5,13 @@
 import React, { useEffect, useState } from 'react'
 import { Timer, TriangleAlert, PackageCheck, CreditCard, ChevronDown } from 'lucide-react'
 
-// Shared hook for collapsible behavior
-function useCollapsible() {
-  const [isMobile, setIsMobile] = useState(false)
-  const [isCollapsed, setIsCollapsed] = useState(false)
-
-  useEffect(() => {
-    const checkMobile = () => {
-      // Use multiple detection methods
-      const mobile =
-        window.matchMedia('(max-width: 768px)').matches ||
-        window.innerWidth <= 768 ||
-        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-
-      setIsMobile(mobile)
-      setIsCollapsed(mobile)
-    }
-
-    // Run immediately on mount
-    checkMobile()
-
-    // Also listen for resize and orientation change
-    window.addEventListener('resize', checkMobile)
-    window.addEventListener('orientationchange', checkMobile)
-
-    return () => {
-      window.removeEventListener('resize', checkMobile)
-      window.removeEventListener('orientationchange', checkMobile)
-    }
-  }, [])
-
-  return { isMobile, isCollapsed, setIsCollapsed }
-}
-
 // ========================================
 // Today's Pickups Widget
 // ========================================
 export function DashboardTodaysPickups() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
-  const { isMobile, isCollapsed, setIsCollapsed } = useCollapsible()
+  const [isCollapsed, setIsCollapsed] = useState(false)
 
   useEffect(() => {
     const fetchTodayPickups = async () => {
@@ -82,16 +49,14 @@ export function DashboardTodaysPickups() {
             )}
           </h3>
 
-          {isMobile && (
-            <button
-              className={`collapse-toggle ${isCollapsed ? '' : 'is-expanded'}`}
-              aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-              aria-expanded={!isCollapsed}
-              onClick={() => setIsCollapsed((prev) => !prev)}
-            >
-              <ChevronDown size={20} />
-            </button>
-          )}
+          <button
+            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
+            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+            aria-expanded={!isCollapsed}
+            onClick={() => setIsCollapsed((prev) => !prev)}
+          >
+            <ChevronDown size={20} />
+          </button>
         </div>
       </div>
 
@@ -139,7 +104,7 @@ export function DashboardTodaysPickups() {
 export function DashboardExpiringRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
-  const { isMobile, isCollapsed, setIsCollapsed } = useCollapsible()
+  const [isCollapsed, setIsCollapsed] = useState(false)
 
   useEffect(() => {
     const fetchExpiring = async () => {
@@ -176,16 +141,14 @@ export function DashboardExpiringRentals() {
             )}
           </h3>
 
-          {isMobile && (
-            <button
-              className={`collapse-toggle ${isCollapsed ? '' : 'is-expanded'}`}
-              aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-              aria-expanded={!isCollapsed}
-              onClick={() => setIsCollapsed((prev) => !prev)}
-            >
-              <ChevronDown size={20} />
-            </button>
-          )}
+          <button
+            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
+            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+            aria-expanded={!isCollapsed}
+            onClick={() => setIsCollapsed((prev) => !prev)}
+          >
+            <ChevronDown size={20} />
+          </button>
         </div>
       </div>
 
@@ -234,7 +197,7 @@ export function DashboardExpiringRentals() {
 export function DashboardOverdueRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
-  const { isMobile, isCollapsed, setIsCollapsed } = useCollapsible()
+  const [isCollapsed, setIsCollapsed] = useState(false)
 
   useEffect(() => {
     const fetchOverdue = async () => {
@@ -269,16 +232,14 @@ export function DashboardOverdueRentals() {
             )}
           </h3>
 
-          {isMobile && (
-            <button
-              className={`collapse-toggle ${isCollapsed ? '' : 'is-expanded'}`}
-              aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-              aria-expanded={!isCollapsed}
-              onClick={() => setIsCollapsed((prev) => !prev)}
-            >
-              <ChevronDown size={20} />
-            </button>
-          )}
+          <button
+            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
+            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+            aria-expanded={!isCollapsed}
+            onClick={() => setIsCollapsed((prev) => !prev)}
+          >
+            <ChevronDown size={20} />
+          </button>
         </div>
       </div>
 
@@ -321,7 +282,7 @@ export function DashboardOverdueRentals() {
 export function DashboardUnpaidInvoices() {
   const [loading, setLoading] = useState(true)
   const [invoices, setInvoices] = useState<any[]>([])
-  const { isMobile, isCollapsed, setIsCollapsed } = useCollapsible()
+  const [isCollapsed, setIsCollapsed] = useState(false)
 
   useEffect(() => {
     const fetchUnpaid = async () => {
@@ -354,16 +315,14 @@ export function DashboardUnpaidInvoices() {
             )}
           </h3>
 
-          {isMobile && (
-            <button
-              className={`collapse-toggle ${isCollapsed ? '' : 'is-expanded'}`}
-              aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-              aria-expanded={!isCollapsed}
-              onClick={() => setIsCollapsed((prev) => !prev)}
-            >
-              <ChevronDown size={20} />
-            </button>
-          )}
+          <button
+            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
+            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+            aria-expanded={!isCollapsed}
+            onClick={() => setIsCollapsed((prev) => !prev)}
+          >
+            <ChevronDown size={20} />
+          </button>
         </div>
       </div>
 
