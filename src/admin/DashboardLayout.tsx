@@ -1,14 +1,14 @@
-// ========================================
 // DashboardLayout.tsx
-// ========================================
 'use client'
 import React from 'react'
 import { LatestRentalsDashboard } from './LatestRentalsDashboard'
 import { InvoicesDashboard } from './InvoicesDashboard'
-import { DashboardExpiringRentals } from './DashboardExpiringRentals'
-import { DashboardOverdueRentals } from './DashboardOverdueRentals'
-import { DashboardUnpaidInvoices } from './DashboardUnpaidInvoices'
-import { DashboardTodaysPickups } from './DashboardTodaysPickups'
+import {
+  DashboardExpiringRentals,
+  DashboardOverdueRentals,
+  DashboardUnpaidInvoices,
+  DashboardTodaysPickups,
+} from './DashboardWidgets' // ← Single import for all 4 widgets
 
 export default function DashboardLayout() {
   return (

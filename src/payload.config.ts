@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { Vehicles } from './collections/Vehicles'
 import { Customers } from './collections/Customers'
 import { Invoices } from './collections/Invoices'
+import { Blacklist } from './collections/Blacklist'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -37,7 +38,7 @@ export default buildConfig({
   },
   secret: process.env.PAYLOAD_SECRET || '',
 
-  collections: [Users, Rentals, Media, Vehicles, Customers, Invoices],
+  collections: [Users, Rentals, Media, Vehicles, Customers, Invoices, Blacklist],
 
   editor: lexicalEditor(),
   typescript: {

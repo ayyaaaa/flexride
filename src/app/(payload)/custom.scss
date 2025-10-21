@@ -37,7 +37,7 @@
 [data-theme='dark'] {
   --background: hsl(220, 15%, 5%);
   --foreground: hsl(210 40% 98%);
-  --card: hsl(220, 13%, 10%);
+  --card: hsl(240, 3%, 13%);
   --card-foreground: hsl(210 40% 98%);
   --primary: hsl(217.2 91.2% 59.8%);
   --primary-foreground: hsl(222.2 47.4% 11.2%);
@@ -55,7 +55,7 @@
   --warning-foreground: hsl(48 98% 10%);
   --info: hsl(217.2 91.2% 59.8%);
   --info-foreground: hsl(210 40% 98%);
-  --border: hsl(220, 10%, 18%);
+  --border: hsl(0, 0%, 14%);
   --ring: hsl(217.2 91.2% 59.8%);
 }
 
@@ -285,7 +285,7 @@
 
     .btn {
       flex: 1;
-      padding: 0.5rem 0.75rem;
+      padding: 0.5rem ;
       border: 1px solid var(--border);
       background-color: transparent;
       color: var(--muted-foreground);
@@ -687,8 +687,9 @@
 @media (max-width: 768px) {
   /* Improve touch targets */
   button, a, .btn {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: 30px;
+    min-width: 30px;
+    padding: 1rem;
   }
 
   /* Reduce motion for users who prefer it */

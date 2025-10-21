@@ -31,17 +31,22 @@ export function InvoicesDashboard() {
   const [isMobile, setIsMobile] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
-  // Detect mobile viewport
+  // Detect mobile viewport with improved detection
   useEffect(() => {
     const checkMobile = () => {
-      const mobile = window.matchMedia('(max-width: 768px)').matches
+      const mobile = window.matchMedia('(max-width: 768px)').matches || window.innerWidth <= 768
       setIsMobile(mobile)
-      setIsCollapsed(mobile) // Start collapsed on mobile
+      setIsCollapsed(mobile)
     }
 
     checkMobile()
     window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
+    window.addEventListener('orientationchange', checkMobile)
+
+    return () => {
+      window.removeEventListener('resize', checkMobile)
+      window.removeEventListener('orientationchange', checkMobile)
+    }
   }, [])
 
   // Load invoice data
@@ -76,7 +81,8 @@ export function InvoicesDashboard() {
         setSales(total)
 
         // Group data for chart
-        let grouped: Record<string, number> = {}
+        const grouped: Record<string, number> = {}
+
         if (filter === 'Weekly') {
           const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
           days.forEach((d) => (grouped[d] = 0))
@@ -85,11 +91,21 @@ export function InvoicesDashboard() {
             grouped[days[d.getDay()]] += inv.totalPrice
           })
         } else if (filter === 'Monthly') {
-          grouped = { Week1: 0, Week2: 0, Week3: 0, Week4: 0 }
+          // Get number of days in current month
+          const year = now.getFullYear()
+          const month = now.getMonth()
+          const daysInMonth = new Date(year, month + 1, 0).getDate()
+
+          // Initialize all days with 0
+          for (let day = 1; day <= daysInMonth; day++) {
+            grouped[day.toString()] = 0
+          }
+
+          // Sum up sales for each day
           filtered.forEach((inv) => {
-            const d = new Date(inv.createdAt)
-            const week = Math.ceil(d.getDate() / 7)
-            grouped[`Week${week}`] = (grouped[`Week${week}`] || 0) + inv.totalPrice
+            const date = new Date(inv.createdAt)
+            const day = date.getDate()
+            grouped[day.toString()] += inv.totalPrice
           })
         } else if (filter === 'Yearly') {
           const months = [
@@ -194,6 +210,7 @@ export function InvoicesDashboard() {
                         dataKey="name"
                         tick={{ fontSize: isMobile ? 11 : 12 }}
                         tickMargin={8}
+                        interval={filter === 'Monthly' ? (isMobile ? 4 : 2) : 0}
                       />
                       <YAxis tick={{ fontSize: isMobile ? 11 : 12 }} tickMargin={8} />
                       <Tooltip
@@ -203,6 +220,12 @@ export function InvoicesDashboard() {
                           fontSize: isMobile ? '0.8125rem' : '0.875rem',
                           borderRadius: '0.5rem',
                           border: '1px solid var(--border)',
+                        }}
+                        labelFormatter={(label) => {
+                          if (filter === 'Monthly') {
+                            return `Day ${label}`
+                          }
+                          return label
                         }}
                       />
                       <Legend

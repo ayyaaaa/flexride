@@ -73,6 +73,7 @@ export interface Config {
     vehicles: Vehicle;
     customers: Customer;
     invoices: Invoice;
+    blacklist: Blacklist;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -85,6 +86,7 @@ export interface Config {
     vehicles: VehiclesSelect<false> | VehiclesSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    blacklist: BlacklistSelect<false> | BlacklistSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -240,6 +242,22 @@ export interface Invoice {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blacklist".
+ */
+export interface Blacklist {
+  id: number;
+  customer: number | Customer;
+  customer_name?: string | null;
+  customer_id_number?: string | null;
+  customer_license_number?: string | null;
+  contact_number?: string | null;
+  reason?: string | null;
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -268,6 +286,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'invoices';
         value: number | Invoice;
+      } | null)
+    | ({
+        relationTo: 'blacklist';
+        value: number | Blacklist;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -418,6 +440,21 @@ export interface InvoicesSelect<T extends boolean = true> {
   duration?: T;
   totalPrice?: T;
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blacklist_select".
+ */
+export interface BlacklistSelect<T extends boolean = true> {
+  customer?: T;
+  customer_name?: T;
+  customer_id_number?: T;
+  customer_license_number?: T;
+  contact_number?: T;
+  reason?: T;
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }

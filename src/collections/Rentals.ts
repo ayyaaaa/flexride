@@ -59,9 +59,6 @@ export const Rentals: CollectionConfig = {
   ],
 
   hooks: {
-    // ----------------------------
-    // 1️⃣ Auto-fill & Validation Logic
-    // ----------------------------
     beforeValidate: [
       async ({ data: inputData, req }) => {
         const data = inputData || {}
@@ -79,8 +76,21 @@ export const Rentals: CollectionConfig = {
               data.licenseNumber = customer.customer_license_number
               if (customer.contact_number) data.contactNo = customer.contact_number
             }
+
+            // 🚫 NEW: Check if this customer is blacklisted
+            const blacklist = await req.payload.find({
+              collection: 'blacklist',
+              where: { customer: { equals: customer.id } },
+              depth: 0,
+              limit: 1,
+            })
+
+            if (blacklist.docs.length > 0) {
+              throw new APIError(`${customer.name} is blacklisted and cannot rent a vehicle.`, 400)
+            }
           } catch (err) {
-            console.error('❌ Failed to auto-fill customer info:', err)
+            console.error('❌ Failed to validate customer or blacklist status:', err)
+            if (err instanceof APIError) throw err
           }
         }
 
@@ -107,15 +117,11 @@ export const Rentals: CollectionConfig = {
       },
     ],
 
-    // ----------------------------
-    // 2️⃣ Prevent double rental
-    // ----------------------------
     beforeChange: [
       async ({ data, req, operation, originalDoc }) => {
         if (!data?.motorcycle) return data
         const motorcycleId = data.motorcycle
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const where: any = {
           and: [{ motorcycle: { equals: motorcycleId } }, { status: { not_equals: 'returned' } }],
         }
@@ -136,9 +142,6 @@ export const Rentals: CollectionConfig = {
       },
     ],
 
-    // ----------------------------
-    // 3️⃣ After-save: Update vehicle status
-    // ----------------------------
     afterChange: [
       async ({ doc, req }) => {
         const motorcycleId = doc.motorcycle
