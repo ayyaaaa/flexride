@@ -53,7 +53,7 @@ export const Invoices: CollectionConfig = {
   hooks: {
     beforeChange: [
       // ✅ 1️⃣ Prevent duplicate invoices for same rental
-      async ({ data, operation, req }) => {
+      async ({ data, operation, req, originalDoc }) => {
         if (!data?.rental) return data
 
         const payload = req.payload
@@ -65,11 +65,17 @@ export const Invoices: CollectionConfig = {
         })
 
         if (existing?.docs?.length > 0) {
-          // Skip if updating the same document
           const existingDoc = existing.docs[0]
-          if (operation === 'update' && existingDoc.id === data.id) return data
 
-          // Otherwise block new creation
+          // ✅ Skip if updating the same document (check both data.id and originalDoc.id)
+          if (
+            operation === 'update' &&
+            (existingDoc.id === data?.id || existingDoc.id === originalDoc?.id)
+          ) {
+            return data
+          }
+
+          // 🚫 Otherwise, block new creation for same rental
           throw new APIError('An invoice already exists for this rental.', 400)
         }
 

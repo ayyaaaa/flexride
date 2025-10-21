@@ -1,9 +1,10 @@
 // ========================================
 // LatestRentalsDashboard.tsx
+// Mobile-Optimized Version
 // ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
-import { List } from 'lucide-react'
+import { List, ChevronDown } from 'lucide-react'
 
 type Rental = {
   id: string
@@ -18,6 +19,23 @@ export function LatestRentalsDashboard() {
   const [rentals, setRentals] = useState<Rental[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Collapsible state
+  const [isMobile, setIsMobile] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(false)
+
+  // Detect mobile viewport
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.matchMedia('(max-width: 768px)').matches
+      setIsMobile(mobile)
+      setIsCollapsed(mobile)
+    }
+
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
 
   useEffect(() => {
     async function loadRentals() {
@@ -54,51 +72,70 @@ export function LatestRentalsDashboard() {
   return (
     <div className="latest-rentals card">
       <div className="card-header">
-        <h3 className="card-title">
-          <List /> Latest Rentals
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="card-title">
+            <List /> Latest Rentals
+          </h3>
+
+          {isMobile && (
+            <button
+              className={`collapse-toggle ${isCollapsed ? '' : 'is-expanded'}`}
+              aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+              aria-expanded={!isCollapsed}
+              onClick={() => setIsCollapsed((prev) => !prev)}
+            >
+              <ChevronDown size={20} />
+            </button>
+          )}
+        </div>
         <p className="card-description">Recent rental activity and status updates</p>
       </div>
 
-      <div className="card-content--no-padding">
-        {loading ? (
-          <div className="list-widget__loading">Loading...</div>
-        ) : error ? (
-          <div className="list-widget__empty" style={{ color: 'var(--destructive)' }}>
-            {error}
+      <div className={`card-content-wrapper ${isCollapsed ? 'is-collapsed' : ''}`}>
+        <div>
+          <div className="card-content--no-padding">
+            {loading ? (
+              <div className="list-widget__loading">Loading...</div>
+            ) : error ? (
+              <div className="list-widget__empty" style={{ color: 'var(--destructive)' }}>
+                {error}
+              </div>
+            ) : rentals.length === 0 ? (
+              <div className="list-widget__empty">No rentals found</div>
+            ) : (
+              <div className="latest-rentals__table-wrapper">
+                <table className="latest-rentals__table">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>Vehicle</th>
+                      <th>Pickup Date</th>
+                      <th>Duration</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rentals.map((r) => (
+                      <tr key={r.id}>
+                        <td data-label="Customer">{r.customerName?.name ?? '—'}</td>
+                        <td data-label="Vehicle">{r.motorcycle?.model ?? '—'}</td>
+                        <td data-label="Pickup Date">
+                          {r.pickupDate ? new Date(r.pickupDate).toLocaleDateString() : '—'}
+                        </td>
+                        <td data-label="Duration">{r.duration ? `${r.duration} days` : '—'}</td>
+                        <td data-label="Status">
+                          <span className={`badge ${getStatusBadge(r.status)}`}>
+                            {r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : '—'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        ) : rentals.length === 0 ? (
-          <div className="list-widget__empty">No rentals found</div>
-        ) : (
-          <div className="latest-rentals__table-wrapper">
-            <table className="latest-rentals__table">
-              <thead>
-                <tr>
-                  <th>Customer</th>
-                  <th>Vehicle</th>
-                  <th>Pickup Date</th>
-                  <th>Duration</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rentals.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.customerName?.name ?? '—'}</td>
-                    <td>{r.motorcycle?.model ?? '—'}</td>
-                    <td>{r.pickupDate ? new Date(r.pickupDate).toLocaleDateString() : '—'}</td>
-                    <td>{r.duration ? `${r.duration} days` : '—'}</td>
-                    <td>
-                      <span className={`badge ${getStatusBadge(r.status)}`}>
-                        {r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : '—'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   )
