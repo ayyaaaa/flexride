@@ -13,6 +13,8 @@ import { Vehicles } from './collections/Vehicles'
 import { Customers } from './collections/Customers'
 import { Invoices } from './collections/Invoices'
 import { Blacklist } from './collections/Blacklist'
+import { VehicleMaintenance } from './collections/VehicleMaintenance'
+import { Reports } from './collections/Reports'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -38,7 +40,17 @@ export default buildConfig({
   },
   secret: process.env.PAYLOAD_SECRET || '',
 
-  collections: [Users, Rentals, Media, Vehicles, Customers, Invoices, Blacklist],
+  collections: [
+    Users,
+    Rentals,
+    Media,
+    Vehicles,
+    Customers,
+    Invoices,
+    Blacklist,
+    VehicleMaintenance,
+    Reports,
+  ],
 
   editor: lexicalEditor(),
   typescript: {
@@ -48,15 +60,17 @@ export default buildConfig({
     pool: {
       connectionString: process.env.POSTGRES_URL || '',
     },
-    push: false,
+    push: true,
   }),
   sharp,
   plugins: [
     payloadCloudPlugin(),
     vercelBlobStorage({
       enabled: true,
-      collections: { media: true },
-      token: process.env.BLOB_READ_WRITE_TOKEN,
+      collections: {
+        [Media.slug]: true, // Use the actual slug property
+      },
+      token: process.env.BLOB_READ_WRITE_TOKEN || '',
     }),
   ],
 })

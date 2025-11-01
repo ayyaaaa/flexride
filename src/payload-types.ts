@@ -74,6 +74,8 @@ export interface Config {
     customers: Customer;
     invoices: Invoice;
     blacklist: Blacklist;
+    vehicleMaintenance: VehicleMaintenance;
+    reports: Report;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -87,6 +89,8 @@ export interface Config {
     customers: CustomersSelect<false> | CustomersSelect<true>;
     invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     blacklist: BlacklistSelect<false> | BlacklistSelect<true>;
+    vehicleMaintenance: VehicleMaintenanceSelect<false> | VehicleMaintenanceSelect<true>;
+    reports: ReportsSelect<false> | ReportsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -159,11 +163,19 @@ export interface Rental {
   customerIdNumber: string;
   licenseNumber: string;
   contactNo: string;
+  /**
+   * Upload 2–3 photos showing the vehicle condition before renting.
+   */
+  vehiclePhotos: (number | Media)[];
   motorcycle: number | Vehicle;
   pickupDate: string;
   duration: number;
   returnDate?: string | null;
   totalPrice?: number | null;
+  /**
+   * Leave 0 if no discount
+   */
+  discount?: number | null;
   paid?: number | null;
   unpaid?: number | null;
   status?: ('active' | 'returned' | 'expired') | null;
@@ -178,10 +190,15 @@ export interface Rental {
 export interface Customer {
   id: number;
   name: string;
-  contact_number: string;
   customer_id_number: string;
   customer_license_number: string;
-  license?: (number | null) | Media;
+  contact_number: string;
+  license: number | Media;
+  /**
+   * Indicates if license was automatically processed via OCR
+   */
+  licenseAutoProcessed?: boolean | null;
+  ocrConfidence?: number | null;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -192,7 +209,19 @@ export interface Customer {
  */
 export interface Media {
   id: number;
-  alt: string;
+  imageHash?: string | null;
+  alt?: string | null;
+  isLicense?: boolean | null;
+  licenseProcessingStatus?: ('pending' | 'qr_detected' | 'verified' | 'seized' | 'manual' | 'failed') | null;
+  processingLogs?:
+    | {
+        timestamp?: string | null;
+        stage?: string | null;
+        status?: ('success' | 'error' | 'warning') | null;
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -258,6 +287,147 @@ export interface Blacklist {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vehicleMaintenance".
+ */
+export interface VehicleMaintenance {
+  id: number;
+  vehicle: number | Vehicle;
+  model?: string | null;
+  remoteNo?: string | null;
+  trackerNo?: string | null;
+  maintenanceType:
+    | 'oil_change'
+    | 'tyre_change'
+    | 'battery_change'
+    | 'brake_service'
+    | 'engine_repair'
+    | 'general_service'
+    | 'other';
+  status: 'in_progress' | 'completed' | 'pending_parts';
+  date?: string | null;
+  notes?: string | null;
+  cost?: number | null;
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports".
+ */
+export interface Report {
+  id: number;
+  reportName?: string | null;
+  reportMonth: number;
+  reportYear: number;
+  totalRentals?: number | null;
+  totalRevenue?: number | null;
+  totalPaid?: number | null;
+  totalUnpaid?: number | null;
+  paidInvoices?: number | null;
+  unpaidInvoices?: number | null;
+  activeRentals?: number | null;
+  returnedRentals?: number | null;
+  expiredRentals?: number | null;
+  avgRentalDuration?: number | null;
+  avgRentalPrice?: number | null;
+  utilizationRate?: number | null;
+  lateReturns?: number | null;
+  avgDelayHours?: number | null;
+  topCustomers?:
+    | {
+        customerId?: string | null;
+        name?: string | null;
+        rentalsCount?: number | null;
+        totalSpent?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  dailyStats?:
+    | {
+        date?: string | null;
+        rentals?: number | null;
+        revenue?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  totalMaintenanceCost?: number | null;
+  maintenanceByType?:
+    | {
+        type?: string | null;
+        cost?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  uniqueCustomers?: number | null;
+  newCustomers?: number | null;
+  returningCustomers?: number | null;
+  netProfit?: number | null;
+  profitMargin?: number | null;
+  avgFleetAge?: number | null;
+  fleetStatusBreakdown?:
+    | {
+        status?: string | null;
+        count?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  maintenanceStatusBreakdown?:
+    | {
+        status?: string | null;
+        count?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  mostRentedVehicles?:
+    | {
+        name?: string | null;
+        count?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  mostMaintainedVehicles?:
+    | {
+        name?: string | null;
+        cost?: number | null;
+        count?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  newCustomersAdded?: number | null;
+  customersBlacklisted?: number | null;
+  /**
+   * Stats for new customers created this month.
+   */
+  licenseOcrStats?: {
+    autoProcessedCount?: number | null;
+    avgConfidence?: number | null;
+  };
+  /**
+   * Status of new license media files uploaded this month.
+   */
+  licenseProcessingStats?:
+    | {
+        status?: string | null;
+        count?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  staffActivity?:
+    | {
+        name?: string | null;
+        customers?: number | null;
+        maintenance?: number | null;
+        blacklist?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -290,6 +460,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'blacklist';
         value: number | Blacklist;
+      } | null)
+    | ({
+        relationTo: 'vehicleMaintenance';
+        value: number | VehicleMaintenance;
+      } | null)
+    | ({
+        relationTo: 'reports';
+        value: number | Report;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -366,11 +544,13 @@ export interface RentalsSelect<T extends boolean = true> {
   customerIdNumber?: T;
   licenseNumber?: T;
   contactNo?: T;
+  vehiclePhotos?: T;
   motorcycle?: T;
   pickupDate?: T;
   duration?: T;
   returnDate?: T;
   totalPrice?: T;
+  discount?: T;
   paid?: T;
   unpaid?: T;
   status?: T;
@@ -383,7 +563,19 @@ export interface RentalsSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  imageHash?: T;
   alt?: T;
+  isLicense?: T;
+  licenseProcessingStatus?: T;
+  processingLogs?:
+    | T
+    | {
+        timestamp?: T;
+        stage?: T;
+        status?: T;
+        message?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -418,10 +610,12 @@ export interface VehiclesSelect<T extends boolean = true> {
  */
 export interface CustomersSelect<T extends boolean = true> {
   name?: T;
-  contact_number?: T;
   customer_id_number?: T;
   customer_license_number?: T;
+  contact_number?: T;
   license?: T;
+  licenseAutoProcessed?: T;
+  ocrConfidence?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -454,6 +648,134 @@ export interface BlacklistSelect<T extends boolean = true> {
   customer_license_number?: T;
   contact_number?: T;
   reason?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vehicleMaintenance_select".
+ */
+export interface VehicleMaintenanceSelect<T extends boolean = true> {
+  vehicle?: T;
+  model?: T;
+  remoteNo?: T;
+  trackerNo?: T;
+  maintenanceType?: T;
+  status?: T;
+  date?: T;
+  notes?: T;
+  cost?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports_select".
+ */
+export interface ReportsSelect<T extends boolean = true> {
+  reportName?: T;
+  reportMonth?: T;
+  reportYear?: T;
+  totalRentals?: T;
+  totalRevenue?: T;
+  totalPaid?: T;
+  totalUnpaid?: T;
+  paidInvoices?: T;
+  unpaidInvoices?: T;
+  activeRentals?: T;
+  returnedRentals?: T;
+  expiredRentals?: T;
+  avgRentalDuration?: T;
+  avgRentalPrice?: T;
+  utilizationRate?: T;
+  lateReturns?: T;
+  avgDelayHours?: T;
+  topCustomers?:
+    | T
+    | {
+        customerId?: T;
+        name?: T;
+        rentalsCount?: T;
+        totalSpent?: T;
+        id?: T;
+      };
+  dailyStats?:
+    | T
+    | {
+        date?: T;
+        rentals?: T;
+        revenue?: T;
+        id?: T;
+      };
+  totalMaintenanceCost?: T;
+  maintenanceByType?:
+    | T
+    | {
+        type?: T;
+        cost?: T;
+        id?: T;
+      };
+  uniqueCustomers?: T;
+  newCustomers?: T;
+  returningCustomers?: T;
+  netProfit?: T;
+  profitMargin?: T;
+  avgFleetAge?: T;
+  fleetStatusBreakdown?:
+    | T
+    | {
+        status?: T;
+        count?: T;
+        id?: T;
+      };
+  maintenanceStatusBreakdown?:
+    | T
+    | {
+        status?: T;
+        count?: T;
+        id?: T;
+      };
+  mostRentedVehicles?:
+    | T
+    | {
+        name?: T;
+        count?: T;
+        id?: T;
+      };
+  mostMaintainedVehicles?:
+    | T
+    | {
+        name?: T;
+        cost?: T;
+        count?: T;
+        id?: T;
+      };
+  newCustomersAdded?: T;
+  customersBlacklisted?: T;
+  licenseOcrStats?:
+    | T
+    | {
+        autoProcessedCount?: T;
+        avgConfidence?: T;
+      };
+  licenseProcessingStats?:
+    | T
+    | {
+        status?: T;
+        count?: T;
+        id?: T;
+      };
+  staffActivity?:
+    | T
+    | {
+        name?: T;
+        customers?: T;
+        maintenance?: T;
+        blacklist?: T;
+        id?: T;
+      };
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
