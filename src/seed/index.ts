@@ -2,52 +2,67 @@ import '../../envConfig'
 import csvToJson from 'convert-csv-to-json'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+
+/**
+ * Interface representing a row in your vehicle.csv file.
+ * This now exactly matches your CSV headers.
+ * Note: The "Status" field is removed.
+ */
+export interface VehicleRecord {
+  Model: string
+  Color: string
+  Year: string | number
+  'Remote No': string
+  'Tracker No': string
+  ''?: string // To account for the trailing comma in your header row
+}
+
 ;(async () => {
   try {
     const payload = await getPayload({ config })
 
-    const arr: RentalRecord[] = csvToJson.fieldDelimiter(',').getJsonFromCsv('./src/seed/data.csv')
-    const customers = [...new Map(arr.map((item) => [item['ID number'], item])).values()]
+    const vehicleRecords: VehicleRecord[] = csvToJson
+      .fieldDelimiter(',')
+      .getJsonFromCsv('./src/seed/data.csv')
 
-    for (let i = 0; i < customers.length; i++) {
-      const customer = customers[i]
-      const { name } = await payload.create({
-        collection: 'customers',
-        data: {
-          name: customer['Customer Name'],
-          customer_id_number: customer['ID number'],
-          customer_license_number: customer['License Number'],
-          contact_number: customer['Contact No'],
-          license: 84,
-        },
+    console.log(`Found ${vehicleRecords.length} vehicle records in CSV.`)
+
+    for (const record of vehicleRecords) {
+      // Check for the required fields, using the exact CSV header case
+      if (!record.Model || !record.Color || !record.Year) {
+        console.warn('Skipping incomplete record (missing Model, Color, or Year):', record)
+        continue
+      }
+
+      const data = {
+        // Map CSV header (right) to Payload field (left)
+        model: record.Model,
+        color: record.Color,
+        year: Number(record.Year),
+
+        // Use bracket notation for headers with spaces
+        // This will correctly save an empty string '' if the value is missing
+        remoteNo: record['Remote No'],
+        trackerNo: record['Tracker No'],
+
+        // --- 'status' field is REMOVED ---
+        // We are letting Payload apply the 'defaultValue: "available"'
+        // from your Vehicles.ts collection config.
+      }
+
+      const doc = await payload.create({
+        collection: 'vehicles',
+        data: data,
       })
-      console.log('name', name)
+
+      // Updated log to confirm the status was set
+      console.log(`Created vehicle: ${doc.model} (Status: ${doc.status}, ID: ${doc.id})`)
     }
+
+    console.log('Vehicle seeding complete.')
   } catch (error) {
-    console.error('error', error)
+    console.error('Error seeding vehicles:', error)
   } finally {
     process.exit(0)
   }
 })()
-
-export interface RentalRecord {
-  'Customer Name': string
-  'ID number': string
-  'License Number': string
-  'Contact No': string
-  Motocycle: string // note spelling from data source
-  'Pickup Date & Time': string
-  Duration: string | number
-  Return: string
-  'Total price': string | number
-  Adjustments: string | number
-  Paid: string | number
-  Unpaid: string | number
-  Status: 'Expired' | 'Active' | 'Returned' | string // extend as needed
-  Returned: 'TRUE' | 'FALSE' | boolean
-  'Start Month': string // YYYY-MM
-  'End Month': string // YYYY-MM
-  'Start Month Amnt': string | number
-  'End Month Amnt': string | number
-  'Bug Fix': string | number
-}

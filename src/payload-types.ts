@@ -246,7 +246,7 @@ export interface Vehicle {
   remoteNo?: string | null;
   trackerNo?: string | null;
   lastOilChange?: string | null;
-  status: 'available' | 'in_use' | 'maintenance' | 'out_of_service';
+  status?: ('available' | 'in_use' | 'maintenance' | 'out_of_service') | null;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;

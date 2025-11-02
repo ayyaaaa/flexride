@@ -53,7 +53,7 @@ export const Vehicles: CollectionConfig = {
     {
       name: 'status',
       type: 'select',
-      required: true,
+      required: false,
       defaultValue: 'available',
       options: [
         { label: 'Available', value: 'available' },
@@ -66,7 +66,7 @@ export const Vehicles: CollectionConfig = {
       name: 'createdBy',
       type: 'relationship',
       relationTo: 'users',
-      required: true,
+      required: false,
       admin: { condition: () => false },
     },
   ],

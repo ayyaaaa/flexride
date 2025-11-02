@@ -1,9 +1,11 @@
 // ========================================
-// Mobile-Optimized Dashboard List Widgets
+// DashboardWidgets.tsx
+// Updated with correct Collapsible logic for all widgets
 // ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Timer, TriangleAlert, PackageCheck, CreditCard, ChevronDown } from 'lucide-react'
+import { Pill, Collapsible } from '@payloadcms/ui'
+import { Timer, TriangleAlert, PackageCheck, CreditCard } from 'lucide-react'
 
 // ========================================
 // Today's Pickups Widget
@@ -11,8 +13,18 @@ import { Timer, TriangleAlert, PackageCheck, CreditCard, ChevronDown } from 'luc
 export function DashboardTodaysPickups() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
+
+  // --- Collapsible State Logic ---
+  const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
+  useEffect(() => {
+    // This runs only on the client
+    setIsClient(true)
+    setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
+  }, [])
+
+  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchTodayPickups = async () => {
       try {
@@ -37,64 +49,54 @@ export function DashboardTodaysPickups() {
     fetchTodayPickups()
   }, [])
 
-  return (
-    <div className="todays-pickups card">
-      <div className="card-header">
-        <div className="flex items-center justify-between">
-          <h3 className="card-title">
-            <PackageCheck />
-            Today{"'s"} Pickups
-            {!loading && rentals.length > 0 && (
-              <span className="badge badge--success">{rentals.length}</span>
-            )}
-          </h3>
-
-          <button
-            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
-            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-            aria-expanded={!isCollapsed}
-            onClick={() => setIsCollapsed((prev) => !prev)}
-          >
-            <ChevronDown size={20} />
-          </button>
-        </div>
-      </div>
-
-      <div className={`card-content-wrapper ${isCollapsed ? 'is-collapsed' : ''}`}>
-        <div>
-          <div className="card-content list-widget">
-            {loading ? (
-              <div className="list-widget__loading">Loading...</div>
-            ) : rentals.length === 0 ? (
-              <div className="list-widget__empty">No pickups scheduled for today</div>
-            ) : (
-              <ul className="list-widget__list">
-                {rentals.map((r) => (
-                  <li key={r.id} className="list-widget__item">
-                    <div className="list-widget__item-header">
-                      <div className="list-widget__item-title">
-                        {r.customerName?.name || 'Unknown Customer'}
-                      </div>
-                      <span className="badge badge--success">
-                        {r.pickupDate
-                          ? new Date(r.pickupDate).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : 'N/A'}
-                      </span>
-                    </div>
-                    <div className="list-widget__item-subtitle">
-                      {r.motorcycle?.model || 'No Vehicle'}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </div>
+  const header = (
+    <div className="card-header">
+      <h3 className="card-title">
+        <PackageCheck />
+        Today{"'s"} Pickups
+        {!loading && rentals.length > 0 && <Pill pillStyle="success">{rentals.length}</Pill>}
+      </h3>
     </div>
+  )
+
+  return (
+    <Collapsible
+      key={isClient ? 'client' : 'server'} // Force re-mount on client
+      className="todays-pickups" // Class for SCSS grid
+      header={header}
+      initCollapsed={isCollapsed}
+    >
+      <div className="card-content list-widget">
+        {loading ? (
+          <div className="list-widget__loading">Loading...</div>
+        ) : rentals.length === 0 ? (
+          <div className="list-widget__empty">No pickups scheduled for today</div>
+        ) : (
+          <ul className="list-widget__list">
+            {rentals.map((r) => (
+              <li key={r.id} className="list-widget__item">
+                <div className="list-widget__item-header">
+                  <div className="list-widget__item-title">
+                    {r.customerName?.name || 'Unknown Customer'}
+                  </div>
+                  <Pill pillStyle="success">
+                    {r.pickupDate
+                      ? new Date(r.pickupDate).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'N/A'}
+                  </Pill>
+                </div>
+                <div className="list-widget__item-subtitle">
+                  {r.motorcycle?.model || 'No Vehicle'}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Collapsible>
   )
 }
 
@@ -104,8 +106,17 @@ export function DashboardTodaysPickups() {
 export function DashboardExpiringRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
+
+  // --- Collapsible State Logic ---
+  const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
+  useEffect(() => {
+    setIsClient(true)
+    setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
+  }, [])
+
+  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchExpiring = async () => {
       try {
@@ -129,65 +140,55 @@ export function DashboardExpiringRentals() {
     fetchExpiring()
   }, [])
 
-  return (
-    <div className="expiring-rentals card">
-      <div className="card-header">
-        <div className="flex items-center justify-between">
-          <h3 className="card-title">
-            <Timer />
-            Expiring Today
-            {!loading && rentals.length > 0 && (
-              <span className="badge badge--warning">{rentals.length}</span>
-            )}
-          </h3>
-
-          <button
-            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
-            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-            aria-expanded={!isCollapsed}
-            onClick={() => setIsCollapsed((prev) => !prev)}
-          >
-            <ChevronDown size={20} />
-          </button>
-        </div>
-      </div>
-
-      <div className={`card-content-wrapper ${isCollapsed ? 'is-collapsed' : ''}`}>
-        <div>
-          <div className="card-content list-widget">
-            {loading ? (
-              <div className="list-widget__loading">Loading...</div>
-            ) : rentals.length === 0 ? (
-              <div className="list-widget__empty">No rentals expiring today ✨</div>
-            ) : (
-              <ul className="list-widget__list">
-                {rentals.map((rental) => (
-                  <li key={rental.id} className="list-widget__item">
-                    <div className="list-widget__item-header">
-                      <div className="list-widget__item-title">
-                        {rental.customerName?.name || 'Unknown Customer'}
-                      </div>
-                      <span className="badge badge--warning">
-                        Return:{' '}
-                        {rental.returnDate
-                          ? new Date(rental.returnDate).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : 'N/A'}
-                      </span>
-                    </div>
-                    <div className="list-widget__item-subtitle">
-                      {rental.motorcycle?.model || 'No Vehicle'}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </div>
+  const header = (
+    <div className="card-header">
+      <h3 className="card-title">
+        <Timer />
+        Expiring Today
+        {!loading && rentals.length > 0 && <Pill pillStyle="warning">{rentals.length}</Pill>}
+      </h3>
     </div>
+  )
+
+  return (
+    <Collapsible
+      key={isClient ? 'client' : 'server'}
+      className="expiring-rentals" // Class for SCSS grid
+      header={header}
+      initCollapsed={isCollapsed}
+    >
+      <div className="card-content list-widget">
+        {loading ? (
+          <div className="list-widget__loading">Loading...</div>
+        ) : rentals.length === 0 ? (
+          <div className="list-widget__empty">No rentals expiring today ✨</div>
+        ) : (
+          <ul className="list-widget__list">
+            {rentals.map((rental) => (
+              <li key={rental.id} className="list-widget__item">
+                <div className="list-widget__item-header">
+                  <div className="list-widget__item-title">
+                    {rental.customerName?.name || 'Unknown Customer'}
+                  </div>
+                  <Pill pillStyle="warning">
+                    Return:{' '}
+                    {rental.returnDate
+                      ? new Date(rental.returnDate).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'N/A'}
+                  </Pill>
+                </div>
+                <div className="list-widget__item-subtitle">
+                  {rental.motorcycle?.model || 'No Vehicle'}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Collapsible>
   )
 }
 
@@ -197,8 +198,17 @@ export function DashboardExpiringRentals() {
 export function DashboardOverdueRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
+
+  // --- Collapsible State Logic ---
+  const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
+  useEffect(() => {
+    setIsClient(true)
+    setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
+  }, [])
+
+  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchOverdue = async () => {
       try {
@@ -220,59 +230,49 @@ export function DashboardOverdueRentals() {
     fetchOverdue()
   }, [])
 
-  return (
-    <div className="overdue-rentals card">
-      <div className="card-header">
-        <div className="flex items-center justify-between">
-          <h3 className="card-title">
-            <TriangleAlert />
-            Overdue Rentals
-            {!loading && rentals.length > 0 && (
-              <span className="badge badge--error">{rentals.length}</span>
-            )}
-          </h3>
-
-          <button
-            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
-            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-            aria-expanded={!isCollapsed}
-            onClick={() => setIsCollapsed((prev) => !prev)}
-          >
-            <ChevronDown size={20} />
-          </button>
-        </div>
-      </div>
-
-      <div className={`card-content-wrapper ${isCollapsed ? 'is-collapsed' : ''}`}>
-        <div>
-          <div className="card-content list-widget">
-            {loading ? (
-              <div className="list-widget__loading">Loading...</div>
-            ) : rentals.length === 0 ? (
-              <div className="list-widget__empty">No overdue rentals 🎉</div>
-            ) : (
-              <ul className="list-widget__list">
-                {rentals.map((r) => (
-                  <li key={r.id} className="list-widget__item">
-                    <div className="list-widget__item-header">
-                      <div className="list-widget__item-title">
-                        {r.customerName?.name || 'Unknown Customer'}
-                      </div>
-                      <div className="list-widget__item-meta">
-                        Due: {r.returnDate ? new Date(r.returnDate).toLocaleDateString() : 'N/A'}
-                      </div>
-                    </div>
-                    <div className="list-widget__item-subtitle">
-                      {r.motorcycle?.model || 'No Vehicle'}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </div>
+  const header = (
+    <div className="card-header">
+      <h3 className="card-title">
+        <TriangleAlert />
+        Overdue Rentals
+        {!loading && rentals.length > 0 && <Pill pillStyle="error">{rentals.length}</Pill>}
+      </h3>
     </div>
+  )
+
+  return (
+    <Collapsible
+      key={isClient ? 'client' : 'server'}
+      className="overdue-rentals" // Class for SCSS grid
+      header={header}
+      initCollapsed={isCollapsed}
+    >
+      <div className="card-content list-widget">
+        {loading ? (
+          <div className="list-widget__loading">Loading...</div>
+        ) : rentals.length === 0 ? (
+          <div className="list-widget__empty">No overdue rentals 🎉</div>
+        ) : (
+          <ul className="list-widget__list">
+            {rentals.map((r) => (
+              <li key={r.id} className="list-widget__item">
+                <div className="list-widget__item-header">
+                  <div className="list-widget__item-title">
+                    {r.customerName?.name || 'Unknown Customer'}
+                  </div>
+                  <div className="list-widget__item-meta">
+                    Due: {r.returnDate ? new Date(r.returnDate).toLocaleDateString() : 'N/A'}
+                  </div>
+                </div>
+                <div className="list-widget__item-subtitle">
+                  {r.motorcycle?.model || 'No Vehicle'}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Collapsible>
   )
 }
 
@@ -282,8 +282,17 @@ export function DashboardOverdueRentals() {
 export function DashboardUnpaidInvoices() {
   const [loading, setLoading] = useState(true)
   const [invoices, setInvoices] = useState<any[]>([])
+
+  // --- Collapsible State Logic ---
+  const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
+  useEffect(() => {
+    setIsClient(true)
+    setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
+  }, [])
+
+  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchUnpaid = async () => {
       try {
@@ -303,54 +312,44 @@ export function DashboardUnpaidInvoices() {
     fetchUnpaid()
   }, [])
 
-  return (
-    <div className="unpaid-invoices card">
-      <div className="card-header">
-        <div className="flex items-center justify-between">
-          <h3 className="card-title">
-            <CreditCard />
-            Unpaid Invoices
-            {!loading && invoices.length > 0 && (
-              <span className="badge badge--warning">{invoices.length}</span>
-            )}
-          </h3>
-
-          <button
-            className={`collapse-toggle hidden lg:block ${isCollapsed ? '' : 'is-expanded'}`}
-            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-            aria-expanded={!isCollapsed}
-            onClick={() => setIsCollapsed((prev) => !prev)}
-          >
-            <ChevronDown size={20} />
-          </button>
-        </div>
-      </div>
-
-      <div className={`card-content-wrapper ${isCollapsed ? 'is-collapsed' : ''}`}>
-        <div>
-          <div className="card-content list-widget">
-            {loading ? (
-              <div className="list-widget__loading">Loading...</div>
-            ) : invoices.length === 0 ? (
-              <div className="list-widget__empty">All invoices are paid 🎉</div>
-            ) : (
-              <ul className="list-widget__list">
-                {invoices.map((inv) => (
-                  <li key={inv.id} className="list-widget__item">
-                    <div className="list-widget__item-header">
-                      <div className="list-widget__item-title">
-                        {inv.customerName || 'Unknown Customer'}
-                      </div>
-                      <span className="badge badge--warning">MVR {inv.totalPrice || 0}</span>
-                    </div>
-                    <div className="list-widget__item-subtitle">Invoice #{inv.invoiceNumber}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </div>
+  const header = (
+    <div className="card-header">
+      <h3 className="card-title">
+        <CreditCard />
+        Unpaid Invoices
+        {!loading && invoices.length > 0 && <Pill pillStyle="warning">{invoices.length}</Pill>}
+      </h3>
     </div>
+  )
+
+  return (
+    <Collapsible
+      key={isClient ? 'client' : 'server'}
+      className="unpaid-invoices" // Class for SCSS grid
+      header={header}
+      initCollapsed={isCollapsed}
+    >
+      <div className="card-content list-widget">
+        {loading ? (
+          <div className="list-widget__loading">Loading...</div>
+        ) : invoices.length === 0 ? (
+          <div className="list-widget__empty">All invoices are paid 🎉</div>
+        ) : (
+          <ul className="list-widget__list">
+            {invoices.map((inv) => (
+              <li key={inv.id} className="list-widget__item">
+                <div className="list-widget__item-header">
+                  <div className="list-widget__item-title">
+                    {inv.customerName || 'Unknown Customer'}
+                  </div>
+                  <Pill pillStyle="warning">MVR {inv.totalPrice || 0}</Pill>
+                </div>
+                <div className="list-widget__item-subtitle">Invoice #{inv.invoiceNumber}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Collapsible>
   )
 }
