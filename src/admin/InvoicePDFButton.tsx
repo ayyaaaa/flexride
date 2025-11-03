@@ -1,9 +1,10 @@
+//src/admin/InvoicePDFButton
 'use client'
 import React from 'react'
 import jsPDF from 'jspdf'
 import { useSelection } from '@payloadcms/ui'
 
-export default function InvoicePDFListButton() {
+export default function InvoicePDFButton() {
   const { selectedIDs } = useSelection()
 
   const handleGeneratePDF = async () => {

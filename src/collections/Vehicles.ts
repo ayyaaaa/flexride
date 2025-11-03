@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+// Import your new component (adjust path if needed)
 
 export const Vehicles: CollectionConfig = {
   slug: 'vehicles',
@@ -33,6 +34,17 @@ export const Vehicles: CollectionConfig = {
   },
 
   fields: [
+    // --- THIS IS THE NEW FIELD ---
+    {
+      name: 'latestRentalPhotos',
+      label: 'Latest Rental Photos',
+      type: 'ui',
+      admin: {
+        components: { Field: '@/admin/LatestVehiclePhotos' },
+        position: 'sidebar',
+      },
+    },
+    // --- (Your other fields) ---
     { name: 'model', type: 'text', required: true },
     { name: 'color', type: 'text', required: true },
     {
@@ -44,6 +56,28 @@ export const Vehicles: CollectionConfig = {
     },
     { name: 'remoteNo', label: 'Remote No', type: 'text' },
     { name: 'trackerNo', label: 'Tracker No', type: 'text' },
+    {
+      name: 'vehicleRegistration',
+      label: 'Vehicle Registration',
+      type: 'upload',
+      relationTo: 'media',
+      required: true,
+    },
+    {
+      name: 'vehiclePhotos',
+      label: 'Vehicle Photos',
+      type: 'array',
+      minRows: 1,
+      fields: [
+        {
+          name: 'photo',
+          label: 'Photo',
+          type: 'upload',
+          relationTo: 'media',
+          required: true,
+        },
+      ],
+    },
     {
       name: 'lastOilChange',
       label: 'Last Oil Change',
@@ -60,7 +94,20 @@ export const Vehicles: CollectionConfig = {
         { label: 'In Use', value: 'in_use' },
         { label: 'Maintenance', value: 'maintenance' },
         { label: 'Out of Service', value: 'out_of_service' },
+        { label: 'Towed', value: 'towed' },
       ],
+    },
+    {
+      name: 'availableAfterTowed',
+      label: 'Expected Available Date (from tow)',
+      type: 'date',
+      admin: {
+        condition: (data) => data.status === 'towed',
+        date: {
+          pickerAppearance: 'dayOnly',
+        },
+      },
+      required: true,
     },
     {
       name: 'createdBy',

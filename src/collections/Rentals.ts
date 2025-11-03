@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
+// Import the full 'Rentals' type for the hook
+import type { Rental } from '@/payload-types'
 
 export const Rentals: CollectionConfig = {
   slug: 'rentals',
@@ -67,6 +69,17 @@ export const Rentals: CollectionConfig = {
 
     { name: 'pickupDate', type: 'date', required: true, label: 'Pickup Date & Time', index: true },
     { name: 'duration', type: 'number', required: true, label: 'Duration (Days)', defaultValue: 1 },
+
+    {
+      name: 'extendDuration',
+      type: 'number',
+      label: 'Extend Duration (Days)',
+      defaultValue: 0,
+      admin: {
+        description: 'Add days here to extend the rental. This will update the total price.',
+      },
+    },
+
     { name: 'returnDate', type: 'date', label: 'Return Date' },
 
     // ----------------------------
@@ -84,6 +97,32 @@ export const Rentals: CollectionConfig = {
 
     { name: 'paid', type: 'number', label: 'Paid (MVR)' },
     { name: 'unpaid', type: 'number', label: 'Unpaid (MVR)' },
+
+    // --- LOGIC UPDATED HERE ---
+    {
+      name: 'paymentMethod',
+      type: 'select',
+      label: 'Payment Method',
+      options: [
+        { label: 'Cash', value: 'cash' },
+        { label: 'P2P Transfer', value: 'p2p' },
+      ],
+      admin: {
+        // Show only when a payment has been entered
+        condition: (data) => (data.paid || 0) > 0,
+      },
+    },
+    {
+      name: 'transferSlip',
+      type: 'upload',
+      label: 'Transfer Slip',
+      relationTo: 'media',
+      required: true, // Only required when visible
+      admin: {
+        // Show only when 'P2P' is selected AND a payment has been entered
+        condition: (data) => (data.paid || 0) > 0 && data.paymentMethod === 'p2p',
+      },
+    },
 
     {
       name: 'status',
@@ -104,15 +143,17 @@ export const Rentals: CollectionConfig = {
         const inputData = data || {}
         const DAILY_RATE = 280
 
-        // ✅ Must upload ≥2 photos on create
+        // ✅ Calculate total duration
+        const totalDuration = (inputData.duration || 0) + (inputData.extendDuration || 0)
+
         if (operation === 'create') {
           if (!inputData.vehiclePhotos || inputData.vehiclePhotos.length < 2) {
             throw new APIError('Upload at least 2 photos of the vehicle before renting.', 400)
           }
         }
 
-        // ✅ Auto-fill customer + blacklist check
         if (inputData.customerName) {
+          // ... (Customer/blacklist check logic remains the same) ...
           try {
             const customer = await req.payload.findByID({
               collection: 'customers',
@@ -141,23 +182,30 @@ export const Rentals: CollectionConfig = {
           }
         }
 
-        // ✅ Calculate return date
-        if (inputData.pickupDate && inputData.duration) {
+        // ✅ Use totalDuration for calculations
+        if (inputData.pickupDate && totalDuration > 0) {
           const start = new Date(inputData.pickupDate)
           const ret = new Date(start)
-          ret.setDate(start.getDate() + inputData.duration)
+          ret.setDate(start.getDate() + totalDuration) // Use totalDuration
           inputData.returnDate = ret.toISOString()
         }
 
-        // ✅ Pricing logic with discount
-        if (inputData.duration) {
-          const basePrice = DAILY_RATE * inputData.duration
+        // ✅ Use totalDuration for calculations
+        if (totalDuration > 0) {
+          const basePrice = DAILY_RATE * totalDuration // Use totalDuration
           const discount = inputData.discount || 0
           const finalPrice = Math.max(basePrice - discount, 0) // never negative
           inputData.totalPrice = finalPrice
         }
 
         inputData.unpaid = (inputData.totalPrice || 0) - (inputData.paid || 0)
+
+        // --- LOGIC UPDATED HERE ---
+        // Clear payment fields if 'paid' is set back to 0
+        if (!inputData.paid || inputData.paid === 0) {
+          inputData.paymentMethod = null
+          inputData.transferSlip = null
+        }
 
         // ✅ Status logic
         const now = new Date()
@@ -177,13 +225,16 @@ export const Rentals: CollectionConfig = {
 
         const motorcycleId = data.motorcycle
 
-        const vehicle = await req.payload.findByID({
-          collection: 'vehicles',
-          id: motorcycleId,
-        })
+        // --- Bug fix: Only check availability on 'create' ---
+        if (operation === 'create') {
+          const vehicle = await req.payload.findByID({
+            collection: 'vehicles',
+            id: motorcycleId,
+          })
 
-        if (vehicle.status !== 'available') {
-          throw new APIError(`Vehicle is not available. Current status: ${vehicle.status}`, 400)
+          if (vehicle.status !== 'available') {
+            throw new APIError(`Vehicle is not available. Current status: ${vehicle.status}`, 400)
+          }
         }
 
         const where: any = {
@@ -207,28 +258,90 @@ export const Rentals: CollectionConfig = {
       },
     ],
 
+    // --- afterChange hook (Unchanged, this logic is correct) ---
     afterChange: [
-      async ({ doc, req }) => {
-        const motorcycleId = doc.motorcycle
-        if (!motorcycleId) return
+      async ({ doc, req, previousDoc, operation }) => {
+        // --- 1. Update Vehicle Status ---
+        const motorcycleId =
+          typeof doc.motorcycle === 'object' && doc.motorcycle !== null
+            ? doc.motorcycle.id
+            : doc.motorcycle
 
-        try {
-          const vehicle = await req.payload.findByID({
-            collection: 'vehicles',
-            id: motorcycleId,
-          })
-
-          if (vehicle.status === 'available') {
-            const newStatus = doc.status === 'returned' ? 'available' : 'in_use'
-
-            await req.payload.update({
+        if (motorcycleId) {
+          try {
+            const vehicle = await req.payload.findByID({
               collection: 'vehicles',
               id: motorcycleId,
-              data: { status: newStatus },
             })
+
+            if (vehicle.status && ['available', 'in_use'].includes(vehicle.status)) {
+              const newStatus = doc.status === 'returned' ? 'available' : 'in_use'
+              await req.payload.update({
+                collection: 'vehicles',
+                id: motorcycleId,
+                data: { status: newStatus },
+              })
+            }
+          } catch (err) {
+            console.error('⚠️ Failed to update vehicle status:', err)
           }
-        } catch (err) {
-          console.error('⚠️ Failed to update vehicle status:', err)
+        }
+
+        // --- 2. Create Invoice Logic ---
+        const rental = doc as Rental
+        const prev = previousDoc as Rental
+
+        const justPaid =
+          operation === 'update' &&
+          rental.unpaid === 0 &&
+          (prev.unpaid || 0) > 0 &&
+          rental.paymentMethod
+
+        if (justPaid) {
+          try {
+            // --- THIS IS THE FIXED LINE ---
+            const customerId =
+              typeof rental.customerName === 'object' && rental.customerName !== null
+                ? rental.customerName.id
+                : rental.customerName // Removed the stray '_'
+
+            if (!customerId || !motorcycleId) {
+              throw new Error('Missing customer or vehicle ID for invoice creation.')
+            }
+
+            const customer = await req.payload.findByID({
+              collection: 'customers',
+              id: customerId,
+              depth: 0,
+            })
+            const vehicle = await req.payload.findByID({
+              collection: 'vehicles',
+              id: motorcycleId,
+              depth: 0,
+            })
+
+            await req.payload.create({
+              collection: 'invoices',
+              data: {
+                rental: rental.id,
+                customerName: customer?.name || 'N/A',
+                vehicle: vehicle?.model || 'N/A',
+                pickupDate: rental.pickupDate,
+                returnDate: rental.returnDate,
+                duration: (doc.duration || 0) + (doc.extendDuration || 0), // Use total duration
+                totalPrice: rental.totalPrice,
+                status: 'paid',
+                paymentMethod: rental.paymentMethod,
+                transferSlip: rental.transferSlip,
+              },
+            })
+          } catch (err: unknown) {
+            if (err instanceof APIError) {
+              console.warn(`⚠️ Failed to create invoice (may already exist): ${err.message}`)
+            } else {
+              console.error('❌ Failed to create invoice:', err)
+            }
+          }
         }
       },
     ],

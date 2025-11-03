@@ -1,24 +1,27 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
-
+// 1. Import your new button component
 export const Invoices: CollectionConfig = {
   slug: 'invoices',
 
   admin: {
     useAsTitle: 'invoiceNumber',
+    // 2. Add the 'components' property
+    components: {
+      // 3. Add the button to the 'beforeList' array
+      beforeList: [{ path: '@/admin/InvoicePDFButton' }],
+    },
   },
 
   fields: [
-    // Invisible field to mount the live updater
     {
       name: 'liveUpdater',
       type: 'ui',
       admin: {
         components: { Field: '@/admin/InvoicesLiveUpdater' },
-        disableListColumn: true, // ✅ hides from list view
+        disableListColumn: true,
       },
     },
-
     {
       name: 'invoiceNumber',
       type: 'text',
@@ -48,6 +51,24 @@ export const Invoices: CollectionConfig = {
       ],
       defaultValue: 'unpaid',
     },
+    {
+      name: 'paymentMethod',
+      type: 'select',
+      label: 'Payment Method',
+      options: [
+        { label: 'Cash', value: 'cash' },
+        { label: 'P2P Transfer', value: 'p2p' },
+      ],
+    },
+    {
+      name: 'transferSlip',
+      type: 'upload',
+      label: 'Transfer Slip',
+      relationTo: 'media',
+      admin: {
+        condition: (data) => data.paymentMethod === 'p2p',
+      },
+    },
   ],
 
   hooks: {
@@ -67,7 +88,6 @@ export const Invoices: CollectionConfig = {
         if (existing?.docs?.length > 0) {
           const existingDoc = existing.docs[0]
 
-          // ✅ Skip if updating the same document (check both data.id and originalDoc.id)
           if (
             operation === 'update' &&
             (existingDoc.id === data?.id || existingDoc.id === originalDoc?.id)
@@ -75,7 +95,6 @@ export const Invoices: CollectionConfig = {
             return data
           }
 
-          // 🚫 Otherwise, block new creation for same rental
           throw new APIError('An invoice already exists for this rental.', 400)
         }
 

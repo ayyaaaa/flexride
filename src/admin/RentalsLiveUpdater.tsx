@@ -13,6 +13,8 @@ const RentalsLiveUpdater: FieldClientComponent = () => {
   const customerName = useField<string>({ path: 'customerName' })
   const pickupDate = useField<string>({ path: 'pickupDate' })
   const duration = useField<number>({ path: 'duration' })
+  const extendDuration = useField<number>({ path: 'extendDuration' }) // <-- NEW
+  const discount = useField<number>({ path: 'discount' }) // <-- NEW
   const paid = useField<number>({ path: 'paid' })
 
   // 🔹 Target fields to auto-update
@@ -41,28 +43,36 @@ const RentalsLiveUpdater: FieldClientComponent = () => {
         console.error('❌ Failed to autofill customer info:', err)
       }
     })()
-  }, [customerName.value])
+  }, [customerName.value]) // Dependencies: customerIdField, licenseField, contactField removed as they are stable
 
-  // 🟢 Auto-calc return date when pickup/duration changes
+  // 🟢 Auto-calc return date when pickup/duration/extension changes
   useEffect(() => {
-    if (!pickupDate.value || !duration.value) return
+    const totalDuration = Number(duration.value || 0) + Number(extendDuration.value || 0)
+
+    if (!pickupDate.value || totalDuration <= 0) {
+      // Clear return date if duration is 0 or no pickup date
+      if (returnDateField.value) returnDateField.setValue('')
+      return
+    }
+
     const start = new Date(pickupDate.value)
     const ret = new Date(start)
-    ret.setDate(start.getDate() + Number(duration.value))
+    ret.setDate(start.getDate() + totalDuration)
     returnDateField.setValue(ret.toISOString())
-  }, [pickupDate.value, duration.value])
+  }, [pickupDate.value, duration.value, extendDuration.value])
 
-  // 🟢 Auto-calc total and unpaid live
   useEffect(() => {
-    const d = Number(duration.value) || 0
+    const totalDuration = Number(duration.value || 0) + Number(extendDuration.value || 0)
     const p = Number(paid.value) || 0
-    const total = DAILY_RATE * d
-    totalField.setValue(total)
-    unpaidField.setValue(total - p)
-  }, [duration.value, paid.value])
+    const dsc = Number(discount.value) || 0 
 
+    const basePrice = DAILY_RATE * totalDuration
+    const finalPrice = Math.max(basePrice - dsc, 0) // Apply discount
+
+    totalField.setValue(finalPrice)
+    unpaidField.setValue(finalPrice - p)
+  }, [duration.value, extendDuration.value, paid.value, discount.value])
   return null
 }
 
-// ✅ Clean export cast fixes type mismatch during build
 export default RentalsLiveUpdater as unknown as FieldClientComponent

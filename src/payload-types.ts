@@ -170,6 +170,10 @@ export interface Rental {
   motorcycle: number | Vehicle;
   pickupDate: string;
   duration: number;
+  /**
+   * Add days here to extend the rental. This will update the total price.
+   */
+  extendDuration?: number | null;
   returnDate?: string | null;
   totalPrice?: number | null;
   /**
@@ -178,6 +182,8 @@ export interface Rental {
   discount?: number | null;
   paid?: number | null;
   unpaid?: number | null;
+  paymentMethod?: ('cash' | 'p2p') | null;
+  transferSlip?: (number | null) | Media;
   status?: ('active' | 'returned' | 'expired') | null;
   returned?: boolean | null;
   updatedAt: string;
@@ -245,8 +251,16 @@ export interface Vehicle {
   year: number;
   remoteNo?: string | null;
   trackerNo?: string | null;
+  vehicleRegistration: number | Media;
+  vehiclePhotos?:
+    | {
+        photo: number | Media;
+        id?: string | null;
+      }[]
+    | null;
   lastOilChange?: string | null;
-  status?: ('available' | 'in_use' | 'maintenance' | 'out_of_service') | null;
+  status?: ('available' | 'in_use' | 'maintenance' | 'out_of_service' | 'towed') | null;
+  availableAfterTowed?: string | null;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -266,6 +280,8 @@ export interface Invoice {
   duration?: number | null;
   totalPrice?: number | null;
   status?: ('paid' | 'unpaid') | null;
+  paymentMethod?: ('cash' | 'p2p') | null;
+  transferSlip?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -548,11 +564,14 @@ export interface RentalsSelect<T extends boolean = true> {
   motorcycle?: T;
   pickupDate?: T;
   duration?: T;
+  extendDuration?: T;
   returnDate?: T;
   totalPrice?: T;
   discount?: T;
   paid?: T;
   unpaid?: T;
+  paymentMethod?: T;
+  transferSlip?: T;
   status?: T;
   returned?: T;
   updatedAt?: T;
@@ -598,8 +617,16 @@ export interface VehiclesSelect<T extends boolean = true> {
   year?: T;
   remoteNo?: T;
   trackerNo?: T;
+  vehicleRegistration?: T;
+  vehiclePhotos?:
+    | T
+    | {
+        photo?: T;
+        id?: T;
+      };
   lastOilChange?: T;
   status?: T;
+  availableAfterTowed?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -634,6 +661,8 @@ export interface InvoicesSelect<T extends boolean = true> {
   duration?: T;
   totalPrice?: T;
   status?: T;
+  paymentMethod?: T;
+  transferSlip?: T;
   updatedAt?: T;
   createdAt?: T;
 }

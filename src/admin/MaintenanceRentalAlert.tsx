@@ -9,6 +9,8 @@ export default function MaintenanceRentalAlert() {
   const [error, setError] = useState<string | null>(null)
   const [isRented, setIsRented] = useState(false)
   const [rentalId, setRentalId] = useState<string | null>(null)
+  // 1. Add new state for the return date
+  const [returnDate, setReturnDate] = useState<string | null>(null)
 
   // read current selected vehicle (relationship field named "vehicle")
   const vehicleField = getField?.('vehicle')
@@ -22,6 +24,7 @@ export default function MaintenanceRentalAlert() {
       setError(null)
       setIsRented(false)
       setRentalId(null)
+      setReturnDate(null) // 2. Reset the return date on each check
       if (!vehicleId) return
 
       setLoading(true)
@@ -31,7 +34,7 @@ export default function MaintenanceRentalAlert() {
         params.set('where[and][0][motorcycle][equals]', vehicleId)
         params.set('where[and][1][status][equals]', 'active')
         params.set('limit', '1')
-        params.set('depth', '0')
+        params.set('depth', '0') // depth: 0 is fine, returnDate is on the doc itself
 
         const res = await fetch(`/api/rentals?${params.toString()}`, {
           credentials: 'include',
@@ -48,9 +51,12 @@ export default function MaintenanceRentalAlert() {
           if (doc) {
             setIsRented(true)
             setRentalId(doc.id)
+            // 3. Save the returnDate from the rental doc
+            setReturnDate(doc.returnDate || null)
           } else {
             setIsRented(false)
             setRentalId(null)
+            setReturnDate(null)
           }
         }
       } catch (e: any) {
@@ -70,7 +76,7 @@ export default function MaintenanceRentalAlert() {
 
   if (!vehicleId) return null
 
-  // Red banner styles (framework-agnostic)
+  // ... (bannerStyle and dotStyle are unchanged) ...
   const bannerStyle: React.CSSProperties = {
     border: '1px solid #ef4444',
     background: '#fee2e2',
@@ -107,15 +113,23 @@ export default function MaintenanceRentalAlert() {
           </div>
         </div>
       ) : isRented ? (
+        // 4. Update the render logic to show the date
         <div style={bannerStyle}>
           <span style={dotStyle} />
           <div>
             <strong>Vehicle currently rented — finish rental first.</strong>
             {rentalId && (
-              <div style={{ fontSize: 12 }}>
+              <div style={{ fontSize: 12, marginTop: 4 }}>
                 Active rental ID: <code>{rentalId}</code>
               </div>
             )}
+            {/* --- THIS IS THE NEW PART --- */}
+            {returnDate && (
+              <div style={{ fontSize: 12, marginTop: 4 }}>
+                Expected Return: <strong>{new Date(returnDate).toLocaleString()}</strong>
+              </div>
+            )}
+            {/* --- END OF NEW PART --- */}
           </div>
         </div>
       ) : null}
