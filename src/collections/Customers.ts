@@ -1,49 +1,8 @@
-import type { CollectionConfig, CollectionAfterChangeHook } from 'payload' // Corrected import path
-import path from 'path'
-import type { Media, Customer } from '../payload-types'
+import type { CollectionConfig } from 'payload' // Corrected import path
+// Removed 'path' as it's no longer used
+import type { Customer } from '../payload-types' // Removed 'Media' as it's no longer used
 
-// AfterChange Hook for renaming media based on license number
-const renameLicenseFile: CollectionAfterChangeHook<Customer> = async ({ doc, operation, req }) => {
-  // Removed ': any' to allow correct type inference
-  // Run on 'create' and if we have a license number and a license file
-  if (operation === 'create' && doc.customer_license_number && doc.license) {
-    try {
-      const licenseId = typeof doc.license === 'object' ? doc.license.id : doc.license
-
-      // Find the media document
-      // Removed <Media> generic, type is inferred from `collection: 'media'`
-      const mediaDoc = await req.payload.findByID({
-        collection: 'media',
-        id: licenseId,
-      })
-
-      // mediaDoc is now correctly typed, and 'filename' will exist
-      if (mediaDoc && mediaDoc.filename) {
-        const ext = path.extname(mediaDoc.filename)
-
-        // Use license number for filename (e.g., 'license_A123456.png')
-        const safeLicenseNumber = doc.customer_license_number.replace(/[^a-z0-9]/gi, '_')
-        const newFilename = `license_${safeLicenseNumber}${ext}`
-
-        // Update the media document
-        await req.payload.update({
-          collection: 'media',
-          id: licenseId,
-          data: {
-            filename: newFilename,
-            isLicense: true,
-            licenseProcessingStatus: 'verified',
-          },
-        })
-
-        console.log(`✅ Renamed license file to: ${newFilename}`)
-      }
-    } catch (e) {
-      console.error('❌ Error renaming license file:', e)
-    }
-  }
-  return doc
-}
+// The 'renameLicenseFile' function has been completely removed.
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
@@ -83,7 +42,8 @@ export const Customers: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [renameLicenseFile],
+    // Removed 'renameLicenseFile' from the afterChange array
+    afterChange: [],
   },
 
   fields: [

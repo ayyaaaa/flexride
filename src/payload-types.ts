@@ -251,10 +251,10 @@ export interface Vehicle {
   year: number;
   remoteNo?: string | null;
   trackerNo?: string | null;
-  vehicleRegistration: number | Media;
+  vehicleRegistration?: (number | null) | Media;
   vehiclePhotos?:
     | {
-        photo: number | Media;
+        photo?: (number | null) | Media;
         id?: string | null;
       }[]
     | null;

@@ -61,7 +61,7 @@ export const Vehicles: CollectionConfig = {
       label: 'Vehicle Registration',
       type: 'upload',
       relationTo: 'media',
-      required: true,
+      required: false,
     },
     {
       name: 'vehiclePhotos',
@@ -74,7 +74,7 @@ export const Vehicles: CollectionConfig = {
           label: 'Photo',
           type: 'upload',
           relationTo: 'media',
-          required: true,
+          required: false,
         },
       ],
     },

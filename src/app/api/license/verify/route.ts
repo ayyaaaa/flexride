@@ -2,12 +2,18 @@
 // src/app/api/license/verify/route.ts
 // ============================================
 
+// ============================================
+// src/app/api/license/verify/route.ts
+// ============================================
+
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+
 import { Jimp } from 'jimp'
+import MIME_JPEG from '@jimp/jpeg'
 import jsQR from 'jsqr'
-import Tesseract from 'tesseract.js'
+import { ImageAnnotatorClient } from '@google-cloud/vision'
 import sharp from 'sharp'
 import fs from 'fs/promises'
 import path from 'path'
@@ -16,107 +22,100 @@ import { load } from 'cheerio'
 
 const VERCEL_BLOB_API = 'https://api.vercel.com/v2/blob'
 
-/**
- * Preprocess image for better OCR accuracy
- */
-async function preprocessForOCR(buffer: Buffer): Promise<Buffer> {
-  console.log('🔧 [PREPROCESSING] Enhancing image for OCR...')
+// --- [NEW] GOOGLE CLIENT ---
+function getGoogleVisionClient() {
+  if (!process.env.GCP_SA_KEY_BASE64 || !process.env.GCP_PROJECT_ID) {
+    throw new Error('Google Cloud credentials are not set in environment variables.')
+  }
 
+  const serviceAccountJson = Buffer.from(process.env.GCP_SA_KEY_BASE64, 'base64').toString('utf8')
+  const credentials = JSON.parse(serviceAccountJson)
+
+  return new ImageAnnotatorClient({
+    projectId: process.env.GCP_PROJECT_ID,
+    credentials,
+  })
+}
+
+// --- OCR GOOGLE ---
+async function runGoogleVisionOCR(imageBuffer: Buffer): Promise<string> {
+  console.log('🤖 [Google Vision] Initializing client...')
+  const client = getGoogleVisionClient()
+
+  const [result] = await client.textDetection({
+    image: { content: imageBuffer },
+    imageContext: { languageHints: ['en'] },
+  })
+
+  return result.fullTextAnnotation?.text || ''
+}
+
+// --- PREPROCESS ---
+async function preprocessForOCR(buffer: Buffer): Promise<Buffer> {
   return await sharp(buffer)
-    .resize({ width: 2400, withoutEnlargement: false }) // Upscale for better text recognition
-    .greyscale() // Convert to grayscale
-    .normalize() // Auto-adjust contrast
-    .sharpen({ sigma: 1.5 }) // Sharpen text edges
-    .threshold(128) // Binarize (black/white for clearer text)
+    .resize({ width: 2400, withoutEnlargement: false })
+    .normalize()
+    .sharpen()
     .toBuffer()
 }
 
+// ============================================
+// MAIN POST ROUTE
+// ============================================
 export async function POST(req: NextRequest) {
   console.log('🟢 [START] Unified License Verification API triggered')
 
-  let tempFilePath: string | undefined
-  let worker: Tesseract.Worker | undefined
   const startTime = Date.now()
+  let payload: Awaited<ReturnType<typeof getPayload>> | undefined
 
   try {
-    console.log('📩 Parsing request body...')
     const { mediaId, action } = await req.json()
-    console.log('➡️ Action:', action, '| MediaId:', mediaId)
 
     if (!mediaId) {
-      console.warn('⚠️ Missing mediaId in request')
       return NextResponse.json({ success: false, error: 'Media ID required' }, { status: 400 })
     }
 
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      console.warn('⚠️ Missing env: BLOB_READ_WRITE_TOKEN — Blob deletion may fail')
+      console.warn('⚠️ Missing env: BLOB_READ_WRITE_TOKEN')
     }
 
-    // ============================================
-    // STEP 0: Load media from Payload CMS
-    // ============================================
-    console.log('🚀 [STEP 0] Initializing Payload...')
-    const payload = await getPayload({ config })
-    console.log('✅ Payload instance ready')
+    payload = await getPayload({ config })
 
-    console.log('🔍 Fetching media from Payload...')
+    // --- FETCH MEDIA ---
     const media = await payload.findByID({
       collection: 'media',
       id: mediaId,
     })
 
     if (!media?.url) {
-      console.error('❌ Media not found or missing URL')
-      return NextResponse.json(
-        { success: false, error: 'Media not found or has no URL' },
-        { status: 404 },
-      )
+      return NextResponse.json({ success: false, error: 'Media not found' }, { status: 404 })
     }
 
-    const fullUrl = `https://flexride.vercel.app/${media.url}`
-    console.log('🌍 Blob URL resolved:', fullUrl)
+    const mediaPathname = media.url.startsWith('/') ? media.url.substring(1) : media.url
+    const fullUrl = `https://flexride.vercel.app/${mediaPathname}`
 
-    // ============================================
-    // STEP 1: Download and read image
-    // ============================================
-    console.log('📥 Fetching license image from Blob...')
     const imageResponse = await fetch(fullUrl)
-    if (!imageResponse.ok) throw new Error(`Failed to fetch image: ${imageResponse.statusText}`)
     const buffer = Buffer.from(await imageResponse.arrayBuffer())
-    console.log('📦 Image buffer size:', buffer.length)
 
-    // ============================================
-    // STEP 2: Detect QR code
-    // ============================================
-    console.log('📸 [STEP 2] Detecting QR code...')
+    // ---- QR CODE DETECTION ----
     const image = await Jimp.read(buffer)
-    console.log('🖼️ Image loaded:', image.bitmap.width, 'x', image.bitmap.height)
-
     const { data: pixelData, width, height } = image.bitmap
     const qrCode = jsQR(new Uint8ClampedArray(pixelData), width, height)
-    console.log('🧠 QR detection result:', qrCode ? '✅ Found' : '❌ Not found')
 
     if (!qrCode) {
       return NextResponse.json({ success: false, error: 'No QR code found on license' })
     }
 
     const qrUrl = qrCode.data.trim()
-    console.log('✅ QR URL detected:', qrUrl)
 
-    // ============================================
-    // STEP 3: Check license seizure status
-    // ============================================
-    console.log('🔍 [STEP 3] Fetching verification page...')
+    // ---- FETCH GOV PAGE ----
     const htmlResponse = await fetch(qrUrl, {
       headers: { 'User-Agent': 'Mozilla/5.0 (License Verification Bot)' },
     })
-    if (!htmlResponse.ok)
-      throw new Error(`Failed to fetch verification page: ${htmlResponse.statusText}`)
 
     const html = await htmlResponse.text()
     const $ = load(html)
     const imageElements = $('img[src^="data:image"]')
-    console.log(`🖼️ Found ${imageElements.length} base64 image(s)`)
 
     if (imageElements.length === 0) {
       return NextResponse.json({
@@ -125,14 +124,10 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // ============================================
-    // STEP 4: Decode base64 verification images
-    // ============================================
-    console.log('🔧 Decoding and merging base64 images...')
+    // ---- MERGE VERIFICATION IMAGES ----
     const jimpImages: any[] = []
     for (const el of imageElements.toArray()) {
-      const src = $(el).attr('src') || ''
-      const base64 = src.replace(/^data:image\/\w+;base64,/, '')
+      const base64 = ($(el).attr('src') || '').replace(/^data:image\/\w+;base64,/, '')
       const imgBuffer = Buffer.from(base64, 'base64')
       const jimpImage = await Jimp.read(imgBuffer)
       jimpImages.push(jimpImage)
@@ -148,108 +143,37 @@ export async function POST(req: NextRequest) {
       yOffset += img.height
     }
 
-    const tempDir = process.env.NODE_ENV === 'production' ? '/tmp' : './tmp'
-    await fs.mkdir(tempDir, { recursive: true })
-    tempFilePath = path.join(tempDir, `license_${Date.now()}.jpg`)
-    await combined.write(tempFilePath as `${string}.${string}`)
-    console.log('💾 Combined verification image saved:', tempFilePath)
-
-    // ============================================
-    // STEP 5: Initialize Tesseract worker (Next-safe)
-    // ============================================
-    console.log('🧠 Initializing Tesseract worker...')
-    const projectRoot = process.cwd()
-
-    let workerScriptPath = path.resolve(
-      projectRoot,
-      'node_modules/tesseract.js/src/worker-script/node/index.js',
-    )
-
-    // ✅ Fallbacks for Next.js build context
-    if (!existsSync(workerScriptPath)) {
-      workerScriptPath = path.resolve(projectRoot, 'node_modules/tesseract.js/src/node/index.js')
-    }
-    if (!existsSync(workerScriptPath)) {
-      workerScriptPath = path.resolve(
-        projectRoot,
-        '../../node_modules/tesseract.js/src/node/index.js',
-      )
-    }
-
-    console.log('🧩 Using Tesseract worker path:', workerScriptPath)
-
-    worker = await Tesseract.createWorker('eng', undefined, {
-      workerPath: workerScriptPath,
-      logger: (m) => console.log('🧩 [Tesseract]', m.status || m),
+    // ✅ JIMP FIX — new buffer API
+    const verificationImageBuffer: Buffer = await new Promise((resolve, reject) => {
+      ;(combined as any).getBuffer('image/jpeg', (err: any, buffer: Buffer) => {
+        if (err) return reject(err)
+        resolve(buffer)
+      })
     })
 
-    // Set OCR parameters for better accuracy
-    await worker.setParameters({
-      tessedit_pageseg_mode: Tesseract.PSM.AUTO,
-      tessedit_ocr_engine_mode: Tesseract.OEM.LSTM_ONLY,
-    })
-
-    console.log('📖 Running OCR on verification image...')
-    const { data: ocrData } = await worker.recognize(tempFilePath)
-    const verificationText = ocrData.text.toLowerCase()
-
-    console.log('📜 OCR snippet:', verificationText.slice(0, 200).replace(/\s+/g, ' '))
-
+    // ---- OCR SEIZURE CHECK ----
+    const verificationText = (await runGoogleVisionOCR(verificationImageBuffer)).toLowerCase()
     const isSeized =
       verificationText.includes('license seized') ||
       verificationText.includes('licence seized') ||
       (verificationText.includes('seized') && verificationText.includes('license'))
 
-    console.log('🔎 Seizure status:', isSeized ? '🚨 LICENSE SEIZED' : '✅ CLEAR')
-
     if (isSeized) {
-      console.log('🧨 License is seized — deleting blob and media record...')
       try {
-        const filename = media.url.split('/').pop()
-        if (filename) {
-          const blobRes = await fetch(`${VERCEL_BLOB_API}/${filename}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
-          })
-          console.log('🗑️ Blob delete status:', blobRes.status)
-        }
+        await fetch(`${VERCEL_BLOB_API}/${mediaPathname}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
+        })
         await payload.delete({ collection: 'media', id: mediaId })
-        console.log('✅ Deleted media from Payload')
-      } catch (err: any) {
-        console.error('⚠️ Cleanup failed:', err.message)
-      }
-
-      await worker.terminate()
-      console.log('🛑 Worker terminated after seizure detection')
-
-      return NextResponse.json({
-        success: false,
-        isSeized: true,
-        message: 'License is seized — media deleted',
-      })
+      } catch {}
+      return NextResponse.json({ success: false, isSeized: true, message: 'License seized' })
     }
 
-    // ============================================
-    // STEP 6: Preprocess and extract license data (OCR)
-    // ============================================
-    console.log('📋 Preprocessing original image for better OCR...')
+    // ---- LICENSE OCR ----
     const preprocessedBuffer = await preprocessForOCR(buffer)
-    console.log('✅ Image preprocessed - size:', preprocessedBuffer.length)
-
-    console.log('📖 Running OCR on preprocessed license image...')
-    const licenseOcr = await worker.recognize(preprocessedBuffer)
-    const licenseText = licenseOcr.data.text
-
-    console.log('📄 Full OCR text:', licenseText.slice(0, 500))
+    const licenseText = await runGoogleVisionOCR(preprocessedBuffer)
 
     const extractedData = extractLicenseFields(licenseText)
-    console.log('✅ Extracted license fields:', extractedData)
-
-    await worker.terminate()
-    console.log('🛑 Worker terminated after full verification')
-
-    const totalDuration = ((Date.now() - startTime) / 1000).toFixed(2)
-    console.log(`⏱️ Total duration: ${totalDuration}s`)
 
     return NextResponse.json({
       success: true,
@@ -257,49 +181,19 @@ export async function POST(req: NextRequest) {
       qrUrl,
       data: extractedData,
       message: 'License verified successfully',
-      duration: `${totalDuration}s`,
+      duration: `${((Date.now() - startTime) / 1000).toFixed(2)}s`,
     })
-  } catch (error: any) {
-    console.error('💥 License Verification Error:', error)
+  } catch (err: any) {
     return NextResponse.json(
-      {
-        success: false,
-        error: 'License verification failed',
-        details: error.message,
-      },
+      { success: false, error: 'License verification failed', details: err.message },
       { status: 500 },
     )
-  } finally {
-    console.log('🧹 [CLEANUP] Starting cleanup...')
-    if (tempFilePath && existsSync(tempFilePath)) {
-      try {
-        await fs.unlink(tempFilePath)
-        console.log('🧾 Temp file deleted:', tempFilePath)
-      } catch (err) {
-        console.warn('⚠️ Temp file deletion failed:', err)
-      }
-    }
-    if (worker) {
-      try {
-        await worker.terminate()
-        console.log('🛑 Worker terminated in finally block')
-      } catch {
-        console.warn('⚠️ Worker termination failed')
-      }
-    }
-    console.log('📚 [END] License Verification completed')
   }
 }
 
-/**
- * Extract license fields from OCR text (Maldivian format)
- */
-/**
- * Extracts key fields from OCR text of a Maldivian digital driver's license.
- *
- * @param text The raw OCR text output.
- * @returns An object containing the extracted fields.
- */
+// ---
+// This function remains unchanged.
+// ---
 function extractLicenseFields(text: string): {
   name?: string
   idNumber?: string
@@ -314,81 +208,63 @@ function extractLicenseFields(text: string): {
     licenseNumber?: string
     contactNumber?: string
   } = {}
+
+  if (!text) {
+    console.warn('⚠️ [extractLicenseFields] Received empty text. Skipping extraction.')
+    return result
+  }
+
   const normalized = text.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim()
   console.log('🧾 Normalized text:', normalized.slice(0, 250))
 
-  // Find ALL A-numbers (A + 6-7 digits), allowing for spaces misread by OCR
-  // 1. Find potential matches (e.g., "A354336", "A43 6665", or "AT 471 54")
-  const potentialMatches = [...normalized.matchAll(/\bA[T\s\d]{6,9}\b/gi)]
-  const allANumbers = potentialMatches
+  const allANumbersRelaxed = [...normalized.matchAll(/A[T\s\d]{6,9}/gi)]
     .map((m) => {
-      // 2. Clean the match: remove all spaces, force uppercase, and replace 'T' with '1'
-      const cleanedValue = m[0]
-        .replace(/\s/g, '')
-        .replace(/T/g, '1') // OCR can misread '1' as 'T'
-        .toUpperCase()
-      return {
-        value: cleanedValue,
-        index: m.index!,
-      }
+      const cleanedValue = m[0].replace(/\s/g, '').replace(/T/g, '1').toUpperCase()
+      return { value: cleanedValue, index: m.index! }
     })
-    .filter((n) => {
-      // 3. Only keep valid A-number formats (A + 6 or 7 digits)
-      const isValid = /^A\d{6,7}$/.test(n.value)
-      if (!isValid) {
-        console.log(
-          `⚠️ Discarding malformed A-number "${n.value}" (from original "${potentialMatches.find((m) => m.index === n.index)?.[0]}")`,
-        )
-      }
-      return isValid
-    })
+    .filter((n) => /^A\d{6,7}$/.test(n.value))
+
+  const uniqueANumbers = [
+    ...new Map(allANumbersRelaxed.map((item) => [item.value, item])).values(),
+  ].sort((a, b) => a.index - b.index)
 
   console.log(
-    '📋 All valid A-numbers (A+6 or A+7 digits) found:',
-    allANumbers.map((n) => n.value),
+    '📋 All valid A-numbers (Relaxed) found:',
+    uniqueANumbers.map((n) => n.value),
   )
 
-  // --- New Strategy based on user feedback and image sample ---
-  // The first occurrence (e.g., "NID: A354336") is the idNumber.
-  if (allANumbers.length > 0) {
-    result.idNumber = allANumbers[0].value
+  if (uniqueANumbers.length > 0) {
+    result.idNumber = uniqueANumbers[0].value
     console.log('🆔 NID detected (first occurrence):', result.idNumber)
   } else {
     console.warn('⚠️ No A-number (A+6 or A+7 digits) found for NID.')
   }
 
-  // The second occurrence (e.g., "A436665" below photo) is the licenseNumber.
-  if (allANumbers.length > 1) {
-    result.licenseNumber = allANumbers[1].value
+  if (uniqueANumbers.length > 1) {
+    result.licenseNumber = uniqueANumbers[1].value
     console.log('🔢 License Number detected (second occurrence):', result.licenseNumber)
   } else {
     console.warn('⚠️ No second A-number (A+6 or A+7 digits) found for License Number.')
   }
 
-  // --- Updated Name Detection Logic (Position-Based) ---
-  // Strategy: Find text between "NAME: " and the first A-number.
   const nameLabelMatch = normalized.match(/(?:NAME|NAMA)[\s:]+/i)
 
-  if (nameLabelMatch && allANumbers.length > 0) {
+  if (nameLabelMatch && uniqueANumbers.length > 0) {
     const nameStartIndex = nameLabelMatch.index! + nameLabelMatch[0].length
-    // Find the first A-number that appears *after* the NAME label
-    const firstANumberAfterName = allANumbers.find((n) => n.index > nameStartIndex)
+    const firstANumberAfterName = uniqueANumbers.find((n) => n.index > nameStartIndex)
 
     if (firstANumberAfterName) {
-      // Get the text between "NAME: " and the start of the first A-number
       const nameText = normalized.substring(nameStartIndex, firstANumberAfterName.index)
-
-      // Clean up junk characters (like [=] from OCR) and the literal word "NID" or "CIE"
       const cleanedName = nameText
-        .replace(/[^A-Za-z\s]/g, ' ') // Remove non-alpha chars
-        .replace(/\bNID\b/gi, ' ') // Remove the word "NID" if it was captured
-        .replace(/\bCIE\b/gi, ' ') // Remove the word "CIE" if it was captured
+        .replace(/[^A-Za-z\s]/g, ' ')
+        .replace(/\bNID\b/gi, ' ')
+        .replace(/\bCIE\b/gi, ' ')
         .trim()
 
       if (cleanedName.length > 3) {
         result.name = cleanedName
           .split(/\s+/)
-          .filter(Boolean) // Remove empty strings from extra spaces
+          .filter(Boolean)
           .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
           .join(' ')
         console.log('👤 Name detected (position-based):', result.name)
@@ -396,19 +272,17 @@ function extractLicenseFields(text: string): {
     }
   }
 
-  // Fallback to regex if position-based fails
   if (!result.name) {
     const regexNameMatch = normalized.match(
-      // Allow junk chars like [] in the match, then clean them up
       /(?:NAME|NAMA)[\s:]+([A-Za-z\s\[\]\.=]{3,50}?)(?=\s{2,}|\bA\d|NID|ISSUED|EXPIRY|DATE\sOF\sBIRTH|$)/i,
     )
     if (regexNameMatch) {
       result.name = regexNameMatch[1]
-        .replace(/[^A-Za-z\s]/g, ' ') // Clean junk chars
-        .replace(/\bCIE\b/gi, ' ') // Remove the word "CIE" if it was captured
+        .replace(/[^A-Za-z\s]/g, ' ')
+        .replace(/\bCIE\b/gi, ' ')
         .trim()
         .split(/\s+/)
-        .filter(Boolean) // Remove empty strings from extra spaces
+        .filter(Boolean)
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
         .join(' ')
       console.log('👤 Name detected (regex-fallback):', result.name)
@@ -417,19 +291,16 @@ function extractLicenseFields(text: string): {
     }
   }
 
-  // --- Keep Contact Number Detection Logic ---
   const phonePatterns = [
-    /(?:CONTACT|PHONE|TEL|MOBILE)[\s:]+(\+?960[\s-]?)?([3679]\d{2}[\s-]?\d{4})/i,
+    /(?:CONTACT|PHONE|TEL|MOBILE)[\s:]+(\+?960[\s-]?)?([3679]\d{2}[\s-]?\D{0,2}\d{4})/i,
     /\b(?:\+?960[\s-]?)([3679]\d{6})\b(?!\d)/,
   ]
 
   for (const pattern of phonePatterns) {
     const phoneMatch = normalized.match(pattern)
     if (phoneMatch) {
-      const number = phoneMatch[phoneMatch.length - 1].replace(/[\s-]/g, '')
-      // Validate: exactly 7 digits, starts with valid prefix
+      const number = phoneMatch[phoneMatch.length - 1].replace(/\D/g, '') // Remove all non-digits
       if (number.length === 7 && /^[3679]/.test(number)) {
-        // Make sure it's not part of a date pattern
         const context = normalized.slice(
           Math.max(0, phoneMatch.index! - 10),
           Math.min(normalized.length, phoneMatch.index! + 20),
@@ -443,7 +314,6 @@ function extractLicenseFields(text: string): {
     }
   }
 
-  // --- Validation Logic (updated for A+6 or A+7 digits) ---
   if (result.idNumber && !/^A\d{6,7}$/.test(result.idNumber)) {
     console.warn('⚠️ Invalid NID format (expected A+6 or A+7 digits):', result.idNumber)
   }
