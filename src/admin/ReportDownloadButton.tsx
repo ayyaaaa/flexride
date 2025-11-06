@@ -4,8 +4,8 @@ import React, { useState } from 'react'
 import { useDocumentInfo } from '@payloadcms/ui'
 import { Button } from '@payloadcms/ui'
 
-// Define the structure of the report based on our collection
-// This provides type safety and autocompletion
+
+
 type ReportData = {
   id: string
   reportName: string
@@ -29,19 +29,19 @@ type ReportData = {
   dailyStats?: { date: string; rentals: number; revenue: number }[]
   totalMaintenanceCost?: number
   maintenanceByType?: { type: string; cost: number }[]
-  uniqueCustomers?: number // Unique Renters
-  newCustomers?: number // New Renters
-  returningCustomers?: number // Returning Renters
+  uniqueCustomers?: number 
+  newCustomers?: number 
+  returningCustomers?: number 
   netProfit?: number
   profitMargin?: number
 
-  // New Fields
+  
   mostRentedVehicles?: { name: string; count: number }[]
   mostMaintainedVehicles?: { name: string; cost: number; count: number }[]
   fleetStatusBreakdown?: { status: string; count: number }[]
   avgFleetAge?: number
   maintenanceStatusBreakdown?: { status: string; count: number }[]
-  newCustomersAdded?: number // New Profiles
+  newCustomersAdded?: number 
   customersBlacklisted?: number
   licenseOcrStats?: {
     autoProcessedCount?: number
@@ -69,27 +69,27 @@ const ReportDownloadButton: React.FC = () => {
     setIsGenerating(true)
 
     try {
-      // Fetch the report data
+      
       const response = await fetch(`/api/reports/${id}?depth=2`)
       if (!response.ok) throw new Error('Failed to fetch report data')
 
       const report: ReportData = await response.json()
 
-      // Generate PDF
+      
       await generatePDF(report)
     } catch (error) {
       console.error('Error generating PDF:', error)
-      // Replaced alert with console.error
+      
     } finally {
       setIsGenerating(false)
     }
   }
 
   const generatePDF = async (report: ReportData) => {
-    // Create a new window for printing
+    
     const printWindow = window.open('', '_blank')
     if (!printWindow) {
-      console.error('Please allow pop-ups to download the PDF') // Replaced alert
+      console.error('Please allow pop-ups to download the PDF') 
       return
     }
 
@@ -111,7 +111,7 @@ const ReportDownloadButton: React.FC = () => {
     const monthName = monthNames[report.reportMonth - 1]
     const reportTitle = `${monthName} ${report.reportYear} Business Report`
 
-    // --- Helper Functions ---
+    
     const formatCurrency = (amount: number | undefined | null) => {
       return `MVR ${amount?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}`
     }
@@ -120,7 +120,7 @@ const ReportDownloadButton: React.FC = () => {
       return amount?.toLocaleString('en-US') || '0'
     }
 
-    // New helper to format status strings
+    
     const formatStatus = (type: string = '') => {
       return type
         .split('_')
@@ -128,7 +128,7 @@ const ReportDownloadButton: React.FC = () => {
         .join(' ')
     }
 
-    // --- HTML Content ---
+    
     const htmlContent = `
       <!DOCTYPE html>
       <html>
@@ -671,13 +671,13 @@ const ReportDownloadButton: React.FC = () => {
     printWindow.document.write(htmlContent)
     printWindow.document.close()
 
-    // Wait for content to load before printing
-    // ⭐️ FIX: Changed ()G to () =>
+    
+    
     printWindow.onload = () => {
       printWindow.focus()
       setTimeout(() => {
         printWindow.print()
-      }, 500) // Increased timeout for more complex reports
+      }, 500) 
     }
   }
 

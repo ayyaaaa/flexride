@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-// Import your new component (adjust path if needed)
 
 export const Vehicles: CollectionConfig = {
   slug: 'vehicles',
@@ -34,7 +33,6 @@ export const Vehicles: CollectionConfig = {
   },
 
   fields: [
-    // --- THIS IS THE NEW FIELD ---
     {
       name: 'latestRentalPhotos',
       label: 'Latest Rental Photos',
@@ -44,7 +42,7 @@ export const Vehicles: CollectionConfig = {
         position: 'sidebar',
       },
     },
-    // --- (Your other fields) ---
+
     { name: 'model', type: 'text', required: true },
     { name: 'color', type: 'text', required: true },
     {
@@ -74,7 +72,6 @@ export const Vehicles: CollectionConfig = {
           label: 'Photo',
           type: 'upload',
           relationTo: 'media',
-          required: false,
         },
       ],
     },
@@ -87,7 +84,6 @@ export const Vehicles: CollectionConfig = {
     {
       name: 'status',
       type: 'select',
-      required: false,
       defaultValue: 'available',
       options: [
         { label: 'Available', value: 'available' },
@@ -103,9 +99,7 @@ export const Vehicles: CollectionConfig = {
       type: 'date',
       admin: {
         condition: (data) => data.status === 'towed',
-        date: {
-          pickerAppearance: 'dayOnly',
-        },
+        date: { pickerAppearance: 'dayOnly' },
       },
       required: true,
     },
@@ -113,7 +107,6 @@ export const Vehicles: CollectionConfig = {
       name: 'createdBy',
       type: 'relationship',
       relationTo: 'users',
-      required: false,
       admin: { condition: () => false },
     },
   ],

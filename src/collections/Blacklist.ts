@@ -29,7 +29,7 @@ export const Blacklist: CollectionConfig = {
   },
 
   fields: [
-    // 👇 Invisible field — mounts the live updater component
+    
     {
       name: 'liveUpdater',
       type: 'ui',

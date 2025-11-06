@@ -29,12 +29,12 @@ export default function BlacklistLiveUpdater() {
           contactField.setValue(data.contact_number || '')
         }
       } catch (error) {
-        console.error('❌ Error fetching customer info:', error)
+        console.error('Error fetching customer info:', error)
       }
     }
 
     fetchCustomer()
   }, [customerField.value])
 
-  return null // no visible UI
+  return null 
 }

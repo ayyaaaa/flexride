@@ -1,6 +1,5 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
-// Import the full 'Rentals' type for the hook
 import type { Rental } from '@/payload-types'
 
 export const Rentals: CollectionConfig = {
@@ -18,9 +17,9 @@ export const Rentals: CollectionConfig = {
       admin: { components: { Field: '@/admin/RentalsLiveUpdater' } },
     },
 
-    // ----------------------------
-    // Customer Info
-    // ----------------------------
+    
+    
+    
     {
       name: 'customerName',
       type: 'relationship',
@@ -32,9 +31,9 @@ export const Rentals: CollectionConfig = {
     { name: 'licenseNumber', type: 'text', label: 'Customer License Number', required: true },
     { name: 'contactNo', type: 'text', label: 'Contact Number', required: true },
 
-    // ----------------------------
-    // Vehicle Photos Before Rental
-    // ----------------------------
+    
+    
+    
     {
       name: 'vehiclePhotos',
       type: 'relationship',
@@ -52,19 +51,28 @@ export const Rentals: CollectionConfig = {
       },
     },
 
-    // ----------------------------
-    // Vehicle & Rent Info
-    // ----------------------------
+    
+    
+    
     {
       name: 'motorcycle',
       type: 'relationship',
       relationTo: 'vehicles',
       required: true,
       label: 'Vehicle',
+      filterOptions: ({ data, siblingData }: { data: any; siblingData: any }) => {
+        const currentVehicle = data?.motorcycle ?? siblingData?.motorcycle
 
-      filterOptions: () => ({
-        status: { equals: 'available' },
-      }),
+        const conditions: any[] = [{ status: { equals: 'available' } }]
+
+        if (currentVehicle) {
+          conditions.push({ id: { equals: currentVehicle } })
+        }
+
+        return {
+          or: conditions,
+        }
+      },
     },
 
     { name: 'pickupDate', type: 'date', required: true, label: 'Pickup Date & Time', index: true },
@@ -82,23 +90,15 @@ export const Rentals: CollectionConfig = {
 
     { name: 'returnDate', type: 'date', label: 'Return Date' },
 
-    // ----------------------------
-    // Pricing Fields
-    // ----------------------------
+    
+    
+    
     { name: 'totalPrice', type: 'number', label: 'Total Price (MVR)' },
 
-    {
-      name: 'discount',
-      type: 'number',
-      label: 'Discount (MVR)',
-      defaultValue: 0,
-      admin: { description: 'Leave 0 if no discount' },
-    },
-
+    { name: 'discount', type: 'number', label: 'Discount (MVR)', defaultValue: 0 },
     { name: 'paid', type: 'number', label: 'Paid (MVR)' },
     { name: 'unpaid', type: 'number', label: 'Unpaid (MVR)' },
 
-    // --- LOGIC UPDATED HERE ---
     {
       name: 'paymentMethod',
       type: 'select',
@@ -107,19 +107,16 @@ export const Rentals: CollectionConfig = {
         { label: 'Cash', value: 'cash' },
         { label: 'P2P Transfer', value: 'p2p' },
       ],
-      admin: {
-        // Show only when a payment has been entered
-        condition: (data) => (data.paid || 0) > 0,
-      },
+      admin: { condition: (data) => (data.paid || 0) > 0 },
     },
+
     {
       name: 'transferSlip',
       type: 'upload',
       label: 'Transfer Slip',
       relationTo: 'media',
-      required: true, // Only required when visible
+      required: true,
       admin: {
-        // Show only when 'P2P' is selected AND a payment has been entered
         condition: (data) => (data.paid || 0) > 0 && data.paymentMethod === 'p2p',
       },
     },
@@ -134,86 +131,112 @@ export const Rentals: CollectionConfig = {
       ],
       defaultValue: 'active',
     },
-    { name: 'returned', type: 'checkbox', defaultValue: false, label: 'Returned?' },
+
+    
+    {
+      name: 'returnedAt',
+      type: 'date',
+      admin: {
+        readOnly: true,
+        condition: (data) => data.status === 'returned',
+      },
+    },
+    {
+      name: 'returnTimeline',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '@/admin/ReturnTimeline',
+        },
+        condition: (data) => !!data.returnedAt,
+      },
+    },
   ],
 
   hooks: {
     beforeValidate: [
-      async ({ data, req, operation }) => {
+      async ({ data, req, operation, originalDoc }) => {
         const inputData = data || {}
         const DAILY_RATE = 280
-
-        // ✅ Calculate total duration
         const totalDuration = (inputData.duration || 0) + (inputData.extendDuration || 0)
 
-        if (operation === 'create') {
-          if (!inputData.vehiclePhotos || inputData.vehiclePhotos.length < 2) {
-            throw new APIError('Upload at least 2 photos of the vehicle before renting.', 400)
-          }
+        if (
+          operation === 'create' &&
+          (!inputData.vehiclePhotos || inputData.vehiclePhotos.length < 2)
+        ) {
+          throw new APIError('Upload at least 2 photos.', 400)
         }
 
+        
         if (inputData.customerName) {
-          // ... (Customer/blacklist check logic remains the same) ...
           try {
             const customer = await req.payload.findByID({
               collection: 'customers',
               id: inputData.customerName,
             })
-
             if (customer) {
               inputData.customerIdNumber = customer.customer_id_number
               inputData.licenseNumber = customer.customer_license_number
-              if (customer.contact_number) inputData.contactNo = customer.contact_number
+              inputData.contactNo = customer.contact_number || inputData.contactNo
             }
-
             const blacklist = await req.payload.find({
               collection: 'blacklist',
               where: { customer: { equals: customer.id } },
               depth: 0,
               limit: 1,
             })
-
             if (blacklist.docs.length > 0) {
-              throw new APIError(`${customer.name} is blacklisted and cannot rent a vehicle.`, 400)
+              throw new APIError(`${customer.name} is blacklisted.`, 400)
             }
           } catch (err) {
-            console.error('❌ Customer/blacklist check failed:', err)
-            if (err instanceof APIError) throw err
+            console.error('Error checking customer/blacklist:', err)
           }
         }
 
-        // ✅ Use totalDuration for calculations
+        
         if (inputData.pickupDate && totalDuration > 0) {
           const start = new Date(inputData.pickupDate)
           const ret = new Date(start)
-          ret.setDate(start.getDate() + totalDuration) // Use totalDuration
+          ret.setDate(start.getDate() + totalDuration)
           inputData.returnDate = ret.toISOString()
         }
 
-        // ✅ Use totalDuration for calculations
         if (totalDuration > 0) {
-          const basePrice = DAILY_RATE * totalDuration // Use totalDuration
-          const discount = inputData.discount || 0
-          const finalPrice = Math.max(basePrice - discount, 0) // never negative
-          inputData.totalPrice = finalPrice
+          const basePrice = DAILY_RATE * totalDuration
+          inputData.totalPrice = Math.max(basePrice - (inputData.discount || 0), 0)
         }
 
         inputData.unpaid = (inputData.totalPrice || 0) - (inputData.paid || 0)
 
-        // --- LOGIC UPDATED HERE ---
-        // Clear payment fields if 'paid' is set back to 0
         if (!inputData.paid || inputData.paid === 0) {
           inputData.paymentMethod = null
           inputData.transferSlip = null
         }
 
-        // ✅ Status logic
+        
+        if (inputData.status === 'returned' && originalDoc?.status !== 'returned') {
+          inputData.returnedAt = new Date().toISOString()
+        }
+        if (inputData.status !== 'returned' && originalDoc?.status === 'returned') {
+          inputData.returnedAt = null
+        }
+
+        
         const now = new Date()
         const returnDate = inputData.returnDate ? new Date(inputData.returnDate) : null
 
-        if (inputData.returned) inputData.status = 'returned'
-        else if (returnDate && now > returnDate) inputData.status = 'expired'
-        else inputData.status = 'active'
+        if (inputData.status === 'active' && returnDate && now > returnDate) {
+          inputData.status = 'expired'
+        }
+
+        if (
+          operation === 'create' &&
+          inputData.status !== 'returned' &&
+          returnDate &&
+          now > returnDate
+        ) {
+          inputData.status = 'expired'
+        }
 
         return inputData
       },
@@ -225,15 +248,13 @@ export const Rentals: CollectionConfig = {
 
         const motorcycleId = data.motorcycle
 
-        // --- Bug fix: Only check availability on 'create' ---
         if (operation === 'create') {
           const vehicle = await req.payload.findByID({
             collection: 'vehicles',
             id: motorcycleId,
           })
-
           if (vehicle.status !== 'available') {
-            throw new APIError(`Vehicle is not available. Current status: ${vehicle.status}`, 400)
+            throw new APIError(`Vehicle not available.`, 400)
           }
         }
 
@@ -251,97 +272,59 @@ export const Rentals: CollectionConfig = {
           limit: 1,
         })
 
-        if (existing.docs.length > 0)
-          throw new APIError('This vehicle is currently rented and has not been returned.', 400)
+        if (existing.docs.length > 0) throw new APIError('Vehicle still rented.', 400)
 
         return data
       },
     ],
 
-    // --- afterChange hook (Unchanged, this logic is correct) ---
     afterChange: [
       async ({ doc, req, previousDoc, operation }) => {
-        // --- 1. Update Vehicle Status ---
         const motorcycleId =
           typeof doc.motorcycle === 'object' && doc.motorcycle !== null
             ? doc.motorcycle.id
             : doc.motorcycle
 
-        if (motorcycleId) {
-          try {
-            const vehicle = await req.payload.findByID({
-              collection: 'vehicles',
-              id: motorcycleId,
-            })
+        if (!motorcycleId) return
 
-            if (vehicle.status && ['available', 'in_use'].includes(vehicle.status)) {
-              const newStatus = doc.status === 'returned' ? 'available' : 'in_use'
-              await req.payload.update({
-                collection: 'vehicles',
-                id: motorcycleId,
-                data: { status: newStatus },
-              })
-            }
-          } catch (err) {
-            console.error('⚠️ Failed to update vehicle status:', err)
-          }
-        }
+        try {
+          
+          let newStatus: 'available' | 'in_use' | 'maintenance' =
+            doc.status === 'returned' ? 'available' : 'in_use'
 
-        // --- 2. Create Invoice Logic ---
-        const rental = doc as Rental
-        const prev = previousDoc as Rental
-
-        const justPaid =
-          operation === 'update' &&
-          rental.unpaid === 0 &&
-          (prev.unpaid || 0) > 0 &&
-          rental.paymentMethod
-
-        if (justPaid) {
-          try {
-            // --- THIS IS THE FIXED LINE ---
-            const customerId =
-              typeof rental.customerName === 'object' && rental.customerName !== null
-                ? rental.customerName.id
-                : rental.customerName // Removed the stray '_'
-
-            if (!customerId || !motorcycleId) {
-              throw new Error('Missing customer or vehicle ID for invoice creation.')
-            }
-
-            const customer = await req.payload.findByID({
-              collection: 'customers',
-              id: customerId,
-              depth: 0,
-            })
-            const vehicle = await req.payload.findByID({
-              collection: 'vehicles',
-              id: motorcycleId,
-              depth: 0,
-            })
-
-            await req.payload.create({
-              collection: 'invoices',
-              data: {
-                rental: rental.id,
-                customerName: customer?.name || 'N/A',
-                vehicle: vehicle?.model || 'N/A',
-                pickupDate: rental.pickupDate,
-                returnDate: rental.returnDate,
-                duration: (doc.duration || 0) + (doc.extendDuration || 0), // Use total duration
-                totalPrice: rental.totalPrice,
-                status: 'paid',
-                paymentMethod: rental.paymentMethod,
-                transferSlip: rental.transferSlip,
+          
+          if (newStatus === 'available') {
+            const openMaintenance = await req.payload.find({
+              collection: 'vehicleMaintenance',
+              where: {
+                and: [
+                  { vehicle: { equals: motorcycleId } },
+                  { status: { not_equals: 'completed' } },
+                ],
               },
+              limit: 1,
             })
-          } catch (err: unknown) {
-            if (err instanceof APIError) {
-              console.warn(`⚠️ Failed to create invoice (may already exist): ${err.message}`)
-            } else {
-              console.error('❌ Failed to create invoice:', err)
+
+            if (openMaintenance.docs.length > 0) {
+              newStatus = 'maintenance'
             }
           }
+
+          
+          const vehicle = await req.payload.findByID({
+            collection: 'vehicles',
+            id: motorcycleId,
+          })
+
+          if (vehicle.status !== newStatus) {
+            await req.payload.update({
+              collection: 'vehicles',
+              id: motorcycleId,
+              data: { status: newStatus },
+            })
+          }
+        } catch (err) {
+          console.error('Error updating vehicle status in Rentals afterChange hook:', err)
         }
       },
     ],

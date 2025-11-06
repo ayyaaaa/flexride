@@ -15,6 +15,8 @@ import { Invoices } from './collections/Invoices'
 import { Blacklist } from './collections/Blacklist'
 import { VehicleMaintenance } from './collections/VehicleMaintenance'
 import { Reports } from './collections/Reports'
+import { Expenses } from './collections/Expenses'
+import { ExpenseTypes } from './collections/ExpenseTypes'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -22,9 +24,11 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+
     importMap: {
       baseDir: path.resolve(dirname),
     },
+
     components: {
       beforeDashboard: [
         {
@@ -50,6 +54,8 @@ export default buildConfig({
     Blacklist,
     VehicleMaintenance,
     Reports,
+    Expenses,
+    ExpenseTypes,
   ],
 
   editor: lexicalEditor(),

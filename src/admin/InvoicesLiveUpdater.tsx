@@ -6,7 +6,6 @@ import type { FieldClientComponent } from 'payload'
 const InvoicesLiveUpdater: FieldClientComponent = () => {
   const rentalField = useField<string>({ path: 'rental' })
 
-  // Fields to fill
   const customerField = useField<string>({ path: 'customerName' })
   const vehicleField = useField<string>({ path: 'vehicle' })
   const pickupField = useField<string>({ path: 'pickupDate' })
@@ -15,10 +14,8 @@ const InvoicesLiveUpdater: FieldClientComponent = () => {
   const totalField = useField<number>({ path: 'totalPrice' })
   const statusField = useField<string>({ path: 'status' })
 
-  // UI state
   const [isLoading, setIsLoading] = useState(false)
 
-  // Fetch rental data when rental is selected
   useEffect(() => {
     const rentalId = rentalField.value
     if (!rentalId) return
@@ -39,7 +36,6 @@ const InvoicesLiveUpdater: FieldClientComponent = () => {
           durationField.setValue(rental.duration || 0)
           totalField.setValue(rental.totalPrice || 0)
 
-          // 🟢 Optional: mark Paid if rental unpaid = 0
           if (rental.unpaid === 0) statusField.setValue('paid')
           else statusField.setValue('unpaid')
         }
@@ -51,7 +47,6 @@ const InvoicesLiveUpdater: FieldClientComponent = () => {
     })()
   }, [rentalField.value])
 
-  // Optional: Display a small loading indicator (visible only while fetching)
   if (isLoading)
     return (
       <div

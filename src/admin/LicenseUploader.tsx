@@ -28,14 +28,12 @@ interface ProcessingLog {
 }
 
 const LicenseUploader: React.FC = () => {
-  // Payload fields
   const licenseField = useField<string>({ path: 'license' })
   const nameField = useField<string>({ path: 'name' })
   const idNumberField = useField<string>({ path: 'customer_id_number' })
   const licenseNumberField = useField<string>({ path: 'customer_license_number' })
   const contactField = useField<string>({ path: 'contact_number' })
 
-  // Local states
   const [stage, setStage] = useState<ProcessingStage>('idle')
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string>('')
@@ -45,12 +43,10 @@ const LicenseUploader: React.FC = () => {
   const [imageQuality, setImageQuality] = useState<'good' | 'poor' | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Log helper
   const addLog = (stage: string, status: 'success' | 'error' | 'warning', message: string) => {
     setProcessingLogs((prev) => [...prev, { timestamp: new Date(), stage, status, message }])
   }
 
-  // Check image quality before upload
   const checkImageQuality = async (file: File): Promise<boolean> => {
     return new Promise((resolve) => {
       const img = new Image()
@@ -72,7 +68,6 @@ const LicenseUploader: React.FC = () => {
     })
   }
 
-  // Handle file selection
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -88,13 +83,11 @@ const LicenseUploader: React.FC = () => {
     processLicense(file)
   }
 
-  // Unified verification process
   const processLicense = async (file: File) => {
     try {
       addLog('process', 'success', 'Starting license verification workflow...')
       setStage('uploading')
 
-      // Upload to media
       const formData = new FormData()
       formData.append('file', file)
       const uploadRes = await fetch('/api/media', { method: 'POST', body: formData })
@@ -104,7 +97,6 @@ const LicenseUploader: React.FC = () => {
       licenseField.setValue(mediaId)
       addLog('upload', 'success', `Image uploaded successfully (ID: ${mediaId})`)
 
-      // Call unified API
       setStage('detecting_qr')
       addLog('verify', 'success', 'Sending image to verification API...')
       const verifyRes = await fetch('/api/license/verify', {
@@ -115,7 +107,6 @@ const LicenseUploader: React.FC = () => {
       const verifyData = await verifyRes.json()
       if (!verifyRes.ok) throw new Error(verifyData.error || 'Verification failed')
 
-      // Handle seizure
       if (verifyData.isSeized) {
         addLog('seizure', 'error', ' License is seized - media deleted')
         setError('This license has been seized and cannot be used.')
@@ -124,7 +115,6 @@ const LicenseUploader: React.FC = () => {
       }
       addLog('seizure', 'success', ' License is valid')
 
-      // Handle data extraction
       if (verifyData.success && verifyData.data) {
         setExtractedData(verifyData.data)
         addLog('ocr', 'success', 'License data extracted successfully')
@@ -162,7 +152,6 @@ const LicenseUploader: React.FC = () => {
     addLog('manual', 'success', 'Switched to manual entry mode')
   }
 
-  // ---- RENDER ----
   const renderContent = () => {
     if (['uploading', 'detecting_qr'].includes(stage))
       return (
@@ -180,7 +169,7 @@ const LicenseUploader: React.FC = () => {
           <p style={styles.errorText}>{error}</p>
           <div style={styles.responsiveButtons}>
             <button style={styles.retryButton} onClick={handleRetry}>
-               Retry
+              Retry
             </button>
             <button style={styles.manualButton} onClick={handleManualMode}>
               ✏️ Manual Entry
@@ -199,7 +188,7 @@ const LicenseUploader: React.FC = () => {
           {renderInput('Contact Number', 'contactNumber')}
           <div style={styles.responsiveButtons}>
             <button style={styles.confirmButton} onClick={handleConfirmData}>
-                Confirm & Auto-fill
+              Confirm & Auto-fill
             </button>
             <button style={styles.retryButton} onClick={handleRetry}>
               Re-Scan
@@ -253,9 +242,7 @@ const LicenseUploader: React.FC = () => {
 
       {processingLogs.length > 0 && (
         <details style={styles.logsBox}>
-          <summary style={styles.logsSummary}>
-            Processing History ({processingLogs.length})
-          </summary>
+          <summary style={styles.logsSummary}>Processing History ({processingLogs.length})</summary>
           <div style={styles.logsList}>
             {processingLogs.map((log, i) => (
               <div key={i} style={styles.logEntry}>
@@ -283,7 +270,6 @@ const LicenseUploader: React.FC = () => {
   )
 }
 
-// ---- Styles ----
 const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: '1rem',

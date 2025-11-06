@@ -3,21 +3,16 @@ import React, { useEffect } from 'react'
 import { useField } from '@payloadcms/ui'
 import type { FieldClientComponent } from 'payload'
 
-// ------------------------------------------------------------
-// Live-updating field component for Rentals form
-// ------------------------------------------------------------
 const RentalsLiveUpdater: FieldClientComponent = () => {
   const DAILY_RATE = 280
 
-  // 🔹 Watch input fields reactively
   const customerName = useField<string>({ path: 'customerName' })
   const pickupDate = useField<string>({ path: 'pickupDate' })
   const duration = useField<number>({ path: 'duration' })
-  const extendDuration = useField<number>({ path: 'extendDuration' }) // <-- NEW
-  const discount = useField<number>({ path: 'discount' }) // <-- NEW
+  const extendDuration = useField<number>({ path: 'extendDuration' })
+  const discount = useField<number>({ path: 'discount' })
   const paid = useField<number>({ path: 'paid' })
 
-  // 🔹 Target fields to auto-update
   const customerIdField = useField<string>({ path: 'customerIdNumber' })
   const licenseField = useField<string>({ path: 'licenseNumber' })
   const contactField = useField<string>({ path: 'contactNo' })
@@ -25,7 +20,6 @@ const RentalsLiveUpdater: FieldClientComponent = () => {
   const totalField = useField<number>({ path: 'totalPrice' })
   const unpaidField = useField<number>({ path: 'unpaid' })
 
-  // 🟢 Auto-fill customer info when selected
   useEffect(() => {
     if (!customerName.value) return
     ;(async () => {
@@ -43,14 +37,12 @@ const RentalsLiveUpdater: FieldClientComponent = () => {
         console.error('❌ Failed to autofill customer info:', err)
       }
     })()
-  }, [customerName.value]) // Dependencies: customerIdField, licenseField, contactField removed as they are stable
+  }, [customerName.value])
 
-  // 🟢 Auto-calc return date when pickup/duration/extension changes
   useEffect(() => {
     const totalDuration = Number(duration.value || 0) + Number(extendDuration.value || 0)
 
     if (!pickupDate.value || totalDuration <= 0) {
-      // Clear return date if duration is 0 or no pickup date
       if (returnDateField.value) returnDateField.setValue('')
       return
     }
@@ -64,10 +56,10 @@ const RentalsLiveUpdater: FieldClientComponent = () => {
   useEffect(() => {
     const totalDuration = Number(duration.value || 0) + Number(extendDuration.value || 0)
     const p = Number(paid.value) || 0
-    const dsc = Number(discount.value) || 0 
+    const dsc = Number(discount.value) || 0
 
     const basePrice = DAILY_RATE * totalDuration
-    const finalPrice = Math.max(basePrice - dsc, 0) // Apply discount
+    const finalPrice = Math.max(basePrice - dsc, 0)
 
     totalField.setValue(finalPrice)
     unpaidField.setValue(finalPrice - p)

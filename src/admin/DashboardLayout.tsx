@@ -8,7 +8,7 @@ import {
   DashboardOverdueRentals,
   DashboardUnpaidInvoices,
   DashboardTodaysPickups,
-} from './DashboardWidgets' // ← Single import for all 4 widgets
+} from './DashboardWidgets'
 
 export default function DashboardLayout() {
   return (

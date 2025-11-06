@@ -1,7 +1,3 @@
-// ========================================
-// LatestRentalsDashboard.tsx
-// CORRECTED PillStyle Logic
-// ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
 import { Pill, Collapsible } from '@payloadcms/ui'
@@ -28,9 +24,9 @@ const getPillStyle = (status?: string) => {
     case 'expired':
       return 'error'
     case 'returned':
-      return undefined // Use 'undefined' for the default neutral pill
+      return undefined
     default:
-      return undefined // Use 'undefined' for any other status (was 'info')
+      return undefined
   }
 }
 
@@ -39,17 +35,14 @@ export function LatestRentalsDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // --- Collapsible State Logic ---
   const [isClient, setIsClient] = useState(false)
-  const [isCollapsed, setIsCollapsed] = useState(false) // Default to expanded
+  const [isCollapsed, setIsCollapsed] = useState(false)
 
   useEffect(() => {
-    // This runs only on the client, after hydration
     setIsClient(true)
     setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
   }, [])
 
-  // --- Data Fetching Logic ---
   useEffect(() => {
     async function loadRentals() {
       setLoading(true)
@@ -109,7 +102,6 @@ export function LatestRentalsDashboard() {
               </thead>
               <tbody>
                 {rentals.map((r) => {
-                  // The helper function now returns a valid type
                   const pillStyle = getPillStyle(r.status)
                   const statusText = r.status
                     ? r.status.charAt(0).toUpperCase() + r.status.slice(1)

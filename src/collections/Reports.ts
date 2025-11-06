@@ -21,6 +21,7 @@ export const Reports: CollectionConfig = {
     useAsTitle: 'reportName',
     group: 'Analytics',
     defaultColumns: ['reportName', 'reportMonth', 'reportYear', 'createdAt'],
+    hidden: ({ user }) => user?.role !== 'admin',
   },
 
   access: {
@@ -65,15 +66,11 @@ export const Reports: CollectionConfig = {
       async ({ doc, req, operation }) => {
         if (operation !== 'create') return
 
-        // This entire operation is very slow and should ideally be
-        // moved to a background job/worker queue to avoid UI timeouts.
         try {
           const { reportMonth, reportYear } = doc
 
           const start = new Date(reportYear, reportMonth - 1, 1)
           const end = new Date(reportYear, reportMonth, 0, 23, 59, 59)
-
-          // --- 1. DATA QUERIES ---
 
           const rentals = await req.payload.find({
             collection: 'rentals',
@@ -107,7 +104,7 @@ export const Reports: CollectionConfig = {
                 { date: { less_than_equal: end.toISOString() } },
               ],
             },
-            depth: 2, // Depth 2 to get vehicle and user info
+            depth: 2,
             limit: 2000,
           })
 
@@ -115,6 +112,17 @@ export const Reports: CollectionConfig = {
             collection: 'vehicles',
             limit: 2000,
             depth: 0,
+          })
+          const expenses = await req.payload.find({
+            collection: 'expenses',
+            where: {
+              and: [
+                { date: { greater_than_equal: start.toISOString() } },
+                { date: { less_than_equal: end.toISOString() } },
+              ],
+            },
+            depth: 2,
+            limit: 5000,
           })
 
           const newCustomers = await req.payload.find({
@@ -125,7 +133,7 @@ export const Reports: CollectionConfig = {
                 { createdAt: { less_than_equal: end.toISOString() } },
               ],
             },
-            depth: 1, // Get createdBy user info
+            depth: 1,
             limit: 5000,
           })
 
@@ -137,7 +145,7 @@ export const Reports: CollectionConfig = {
                 { createdAt: { less_than_equal: end.toISOString() } },
               ],
             },
-            depth: 1, // Get createdBy user info
+            depth: 1,
             limit: 1000,
           })
 
@@ -163,8 +171,6 @@ export const Reports: CollectionConfig = {
             depth: 0,
           })
 
-          // --- 2. CALCULATIONS (Original) ---
-
           const totalRentals = rentals.docs.length
           const totalRevenue = invoices.docs.reduce((s, i) => s + (i.totalPrice || 0), 0)
           const totalPaid = invoices.docs
@@ -183,6 +189,7 @@ export const Reports: CollectionConfig = {
             totalRentals > 0
               ? rentals.docs.reduce((s, r) => s + (r.duration || 0), 0) / totalRentals
               : 0
+          const totalExpenses = expenses.docs.reduce((sum, e) => sum + (e.cost || 0), 0)
 
           const avgPrice = totalRentals > 0 ? totalRevenue / totalRentals : 0
 
@@ -199,8 +206,6 @@ export const Reports: CollectionConfig = {
           const avgDelayHours =
             lateReturns > 0 ? Math.round((delayHoursTotal / lateReturns) * 10) / 10 : 0
 
-          // LOGICAL FLAW: This utilization metric is flawed as it only counts
-          // rentals that *started* this month, not *overlapping* ones.
           const totalVehicles = vehicles.docs.length
           const days = end.getDate()
           const rentalDays = rentals.docs.reduce((s, r) => s + (r.duration || 0), 0)
@@ -220,7 +225,6 @@ export const Reports: CollectionConfig = {
 
           const daily: Record<string, any> = {}
           invoices.docs.forEach((i) => {
-            // FIX: Use local date parts to avoid timezone bugs
             const ts = new Date(i.createdAt)
             const d = `${ts.getFullYear()}-${String(ts.getMonth() + 1).padStart(2, '0')}-${String(ts.getDate()).padStart(2, '0')}`
             if (!daily[d]) daily[d] = { rentals: 0, revenue: 0 }
@@ -239,7 +243,6 @@ export const Reports: CollectionConfig = {
             maintenanceByType[t] = (maintenanceByType[t] || 0) + (m.cost || 0)
           })
 
-          // FIX: Corrected "New vs Returning" renter logic
           const uniqueCustomerSet = new Set(
             rentals.docs.map((r) => getCustomerInfo(r.customerName).id),
           )
@@ -262,9 +265,6 @@ export const Reports: CollectionConfig = {
           const newRenterCount = uniqueCustomerIds.filter((id) => !priorCustomerIds.has(id)).length
           const returningRenterCount = uniqueCustomerIds.length - newRenterCount
 
-          // --- 3. CALCULATIONS (New) ---
-
-          // Fleet & Maintenance Health
           const rentalCountByVehicle: Record<string, { name: string; count: number }> = {}
           rentals.docs.forEach((r) => {
             const vehicle = r.motorcycle
@@ -325,7 +325,6 @@ export const Reports: CollectionConfig = {
             {} as Record<string, number>,
           )
 
-          // Customer & System Health
           const newCustomersAdded = newCustomers.docs.length
           const customersBlacklisted = newBlacklistEntries.docs.length
 
@@ -351,7 +350,6 @@ export const Reports: CollectionConfig = {
                 : 0,
           }
 
-          // Staff Performance
           const activityMap: Record<
             string,
             { name: string; customers: number; maintenance: number; blacklist: number }
@@ -365,40 +363,32 @@ export const Reports: CollectionConfig = {
             }
           })
 
-          // ⭐️⭐️⭐️ FIX IS HERE ⭐️⭐️⭐️
-          // Added '&& c.createdBy !== null' to prevent 'typeof null' bug
           newCustomers.docs.forEach((c) => {
             const userId =
               typeof c.createdBy === 'object' && c.createdBy !== null ? c.createdBy.id : c.createdBy
             if (userId && activityMap[userId]) activityMap[userId].customers++
           })
 
-          // Added '&& m.createdBy !== null'
           maintenance.docs.forEach((m) => {
             const userId =
               typeof m.createdBy === 'object' && m.createdBy !== null ? m.createdBy.id : m.createdBy
             if (userId && activityMap[userId]) activityMap[userId].maintenance++
           })
 
-          // Added '&& b.createdBy !== null'
           newBlacklistEntries.docs.forEach((b) => {
             const userId =
               typeof b.createdBy === 'object' && b.createdBy !== null ? b.createdBy.id : b.createdBy
             if (userId && activityMap[userId]) activityMap[userId].blacklist++
           })
-          // ⭐️⭐️⭐️ END OF FIX ⭐️⭐️⭐️
 
           const staffActivity = Object.values(activityMap)
             .filter((a) => a.customers > 0 || a.maintenance > 0 || a.blacklist > 0)
             .sort((a, b) => b.customers + b.maintenance - (a.customers + a.maintenance))
 
-          // --- 4. FINAL DATA UPDATE ---
-
           await req.payload.update({
             collection: 'reports',
             id: doc.id,
             data: {
-              // Original: Sales Overview
               totalRentals,
               totalRevenue,
               totalPaid,
@@ -406,42 +396,35 @@ export const Reports: CollectionConfig = {
               paidInvoices,
               unpaidInvoices,
 
-              // Original: Rental Stats
               activeRentals,
               returnedRentals,
               expiredRentals,
               avgRentalDuration: Math.round(avgDuration * 10) / 10,
               avgRentalPrice: Math.round(avgPrice * 10) / 10,
 
-              // Original: Utilization & Delays
               utilizationRate,
               lateReturns,
               avgDelayHours,
 
-              // Original: Arrays
               topCustomers,
               dailyStats,
 
-              // Original: Maintenance
               totalMaintenanceCost,
               maintenanceByType: Object.entries(maintenanceByType).map(([type, cost]) => ({
                 type,
                 cost,
               })),
 
-              // Original: Customer Analytics
               uniqueCustomers: uniqueCustomerSet.size,
-              newCustomers: newRenterCount, // "New Renters"
-              returningCustomers: returningRenterCount, // "Returning Renters"
+              newCustomers: newRenterCount,
+              returningCustomers: returningRenterCount,
 
-              // Original: Profitability
-              netProfit: totalPaid - totalMaintenanceCost,
+              netProfit: totalPaid - totalMaintenanceCost - totalExpenses,
               profitMargin:
                 totalRevenue > 0
                   ? Math.round(((totalPaid - totalMaintenanceCost) / totalRevenue) * 1000) / 10
                   : 0,
 
-              // New: Fleet & Maintenance Health
               mostRentedVehicles,
               mostMaintainedVehicles,
               fleetStatusBreakdown: Object.entries(fleetStatusBreakdown).map(([status, count]) => ({
@@ -453,15 +436,13 @@ export const Reports: CollectionConfig = {
                 ([status, count]) => ({ status, count }),
               ),
 
-              // New: Customer & System Health
-              newCustomersAdded, // "New Profiles Created"
+              newCustomersAdded,
               customersBlacklisted,
               licenseProcessingStats: Object.entries(licenseProcessingStats).map(
                 ([status, count]) => ({ status, count }),
               ),
               licenseOcrStats,
 
-              // New: Staff Performance
               staffActivity,
             },
           })
@@ -586,7 +567,6 @@ export const Reports: CollectionConfig = {
       ],
     },
 
-    // --- NEW FIELDS ---
     {
       type: 'collapsible',
       label: 'Fleet & Maintenance Health',

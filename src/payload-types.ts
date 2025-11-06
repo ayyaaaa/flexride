@@ -76,6 +76,8 @@ export interface Config {
     blacklist: Blacklist;
     vehicleMaintenance: VehicleMaintenance;
     reports: Report;
+    expenses: Expense;
+    'expense-types': ExpenseType;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -91,6 +93,8 @@ export interface Config {
     blacklist: BlacklistSelect<false> | BlacklistSelect<true>;
     vehicleMaintenance: VehicleMaintenanceSelect<false> | VehicleMaintenanceSelect<true>;
     reports: ReportsSelect<false> | ReportsSelect<true>;
+    expenses: ExpensesSelect<false> | ExpensesSelect<true>;
+    'expense-types': ExpenseTypesSelect<false> | ExpenseTypesSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -176,16 +180,13 @@ export interface Rental {
   extendDuration?: number | null;
   returnDate?: string | null;
   totalPrice?: number | null;
-  /**
-   * Leave 0 if no discount
-   */
   discount?: number | null;
   paid?: number | null;
   unpaid?: number | null;
   paymentMethod?: ('cash' | 'p2p') | null;
   transferSlip?: (number | null) | Media;
   status?: ('active' | 'returned' | 'expired') | null;
-  returned?: boolean | null;
+  returnedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -319,7 +320,7 @@ export interface VehicleMaintenance {
     | 'engine_repair'
     | 'general_service'
     | 'other';
-  status: 'in_progress' | 'completed' | 'pending_parts';
+  status?: ('in_progress' | 'completed' | 'pending_parts') | null;
   date?: string | null;
   notes?: string | null;
   cost?: number | null;
@@ -444,6 +445,31 @@ export interface Report {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expenses".
+ */
+export interface Expense {
+  id: number;
+  expenseType: number | ExpenseType;
+  expenseName: string;
+  cost: number;
+  date: string;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-types".
+ */
+export interface ExpenseType {
+  id: number;
+  name: string;
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -484,6 +510,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reports';
         value: number | Report;
+      } | null)
+    | ({
+        relationTo: 'expenses';
+        value: number | Expense;
+      } | null)
+    | ({
+        relationTo: 'expense-types';
+        value: number | ExpenseType;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -573,7 +607,7 @@ export interface RentalsSelect<T extends boolean = true> {
   paymentMethod?: T;
   transferSlip?: T;
   status?: T;
-  returned?: T;
+  returnedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -806,6 +840,29 @@ export interface ReportsSelect<T extends boolean = true> {
         id?: T;
       };
   createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expenses_select".
+ */
+export interface ExpensesSelect<T extends boolean = true> {
+  expenseType?: T;
+  expenseName?: T;
+  cost?: T;
+  date?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-types_select".
+ */
+export interface ExpenseTypesSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
   updatedAt?: T;
   createdAt?: T;
 }

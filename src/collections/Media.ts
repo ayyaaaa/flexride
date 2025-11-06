@@ -1,4 +1,4 @@
-// src/collections/Media.ts
+
 import type { CollectionConfig } from 'payload'
 import { v4 as uuid } from 'uuid'
 import crypto from 'crypto'
@@ -6,9 +6,9 @@ import crypto from 'crypto'
 export const Media: CollectionConfig = {
   slug: 'media',
   upload: {
-    // Remove staticDir when using Vercel Blob Storage
-    // staticDir: 'media',
-    mimeTypes: ['image/*'],
+    
+    
+    mimeTypes: ['image/*', 'application/pdf'],
   },
   access: {
     read: () => true,
@@ -19,14 +19,14 @@ export const Media: CollectionConfig = {
         const file = req.file
 
         if (file && file.data) {
-          // --- 1. Filename Logic (Initial UUID) ---
+          
           const ext = file.name.split('.').pop()
           data.filename = `${uuid()}.${ext}`
 
-          // --- 2. Hash Logic (Duplicate Detection) ---
+          
           const hash = crypto.createHash('sha256').update(file.data).digest('hex')
 
-          // Check if a file with this hash already exists
+          
           const { docs: existingMedia } = await req.payload.find({
             collection: 'media',
             where: {
@@ -41,7 +41,7 @@ export const Media: CollectionConfig = {
             )
           }
 
-          // If not a duplicate, add the hash to the document
+          
           data.imageHash = hash
         }
         return data
@@ -62,7 +62,7 @@ export const Media: CollectionConfig = {
       name: 'alt',
       type: 'text',
     },
-    // New fields for tracking license-specific media
+    
     {
       name: 'isLicense',
       type: 'checkbox',

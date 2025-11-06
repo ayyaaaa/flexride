@@ -1,14 +1,14 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
-// 1. Import your new button component
+
 export const Invoices: CollectionConfig = {
   slug: 'invoices',
 
   admin: {
     useAsTitle: 'invoiceNumber',
-    // 2. Add the 'components' property
+    
     components: {
-      // 3. Add the button to the 'beforeList' array
+      
       beforeList: [{ path: '@/admin/InvoicePDFButton' }],
     },
   },
@@ -27,7 +27,7 @@ export const Invoices: CollectionConfig = {
       type: 'text',
       unique: true,
       label: 'Invoice Number',
-      required: false, // auto-filled by hook
+      required: false, 
     },
     {
       name: 'rental',
@@ -73,7 +73,7 @@ export const Invoices: CollectionConfig = {
 
   hooks: {
     beforeChange: [
-      // ✅ 1️⃣ Prevent duplicate invoices for same rental
+      
       async ({ data, operation, req, originalDoc }) => {
         if (!data?.rental) return data
 
@@ -101,7 +101,7 @@ export const Invoices: CollectionConfig = {
         return data
       },
 
-      // ✅ 2️⃣ Auto-generate invoice number (INV-0001 style)
+      
       async ({ data, operation, req }) => {
         if (operation === 'create' && !data.invoiceNumber) {
           const payload = req.payload

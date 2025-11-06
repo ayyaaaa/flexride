@@ -1,8 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
-// --------------------
-// ✅ Collection
-// --------------------
+
+
+
 export const Users: CollectionConfig = {
   slug: 'users',
   auth: true,
@@ -10,33 +10,33 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
 
-    // Hide Users collection from staff in the Payload Admin UI
+    
     hidden: ({ user }) => user?.role !== 'admin',
   },
 
-  // --------------------
-  // ✅ Access Control
-  // --------------------
+  
+  
+  
   access: {
     read: ({ req }) => {
       const user = req.user
       if (user?.role === 'admin') return true
-      return { id: { equals: user?.id } } // Staff can only read their own profile
+      return { id: { equals: user?.id } } 
     },
 
     update: ({ req }) => {
       const user = req.user
       if (user?.role === 'admin') return true
-      return { id: { equals: user?.id } } // Staff can only update themselves
+      return { id: { equals: user?.id } } 
     },
 
     delete: ({ req }) => req.user?.role === 'admin',
     create: ({ req }) => req.user?.role === 'admin',
   },
 
-  // --------------------
-  // ✅ Fields
-  // --------------------
+  
+  
+  
   fields: [
     {
       name: 'name',
@@ -55,12 +55,12 @@ export const Users: CollectionConfig = {
       admin: {
         position: 'sidebar',
 
-        // ✅ Safe with Next.js App Router (no serialization error)
-        // Only admins see this field in the Admin panel
+        
+        
         condition: ({ user }) => user?.role === 'admin',
       },
       access: {
-        // ✅ Backend enforcement: only admins can modify this field
+        
         update: ({ req }) => req.user?.role === 'admin',
       },
     },

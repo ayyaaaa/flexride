@@ -1,7 +1,3 @@
-// ========================================
-// InvoicesDashboard.tsx
-// Updated with correct Collapsible logic
-// ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
 import { Button, Collapsible } from '@payloadcms/ui'
@@ -31,21 +27,19 @@ export function InvoicesDashboard() {
   const [chartData, setChartData] = useState<{ name: string; total: number }[]>([])
   const [loading, setLoading] = useState(true)
 
-  // --- Collapsible State Logic ---
   const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
-  const [isMobile, setIsMobile] = useState(false) // For chart responsiveness
+  const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
-    // This runs only on the client, after hydration
     const checkMobile = () => {
       const mobile = window.matchMedia('(max-width: 768px)').matches || window.innerWidth <= 768
       setIsMobile(mobile)
-      setIsCollapsed(mobile) // Set collapse state based on mobile
+      setIsCollapsed(mobile)
     }
 
     checkMobile()
-    setIsClient(true) // Mark client as hydrated
+    setIsClient(true)
 
     window.addEventListener('resize', checkMobile)
     window.addEventListener('orientationchange', checkMobile)
@@ -56,7 +50,6 @@ export function InvoicesDashboard() {
     }
   }, [])
 
-  // --- Data Fetching Logic ---
   useEffect(() => {
     async function loadInvoices() {
       setLoading(true)
@@ -87,7 +80,6 @@ export function InvoicesDashboard() {
         const total = filtered.reduce((sum, inv) => sum + (inv.totalPrice || 0), 0)
         setSales(total)
 
-        // Group data for chart
         const grouped: Record<string, number> = {}
 
         if (filter === 'Weekly') {
@@ -152,17 +144,13 @@ export function InvoicesDashboard() {
 
   return (
     <Collapsible
-      // By changing the key, React unmounts the server-rendered
-      // component and mounts a new one on the client,
-      // which will correctly read the new initCollapsed prop.
       key={isClient ? 'client' : 'server'}
-      className="invoices-dashboard" // This class is used by your SCSS grid
+      className="invoices-dashboard"
       header={header}
       initCollapsed={isCollapsed}
     >
       <div className="card-content">
         <div className="invoices-dashboard__content">
-          {/* Metric and Filters */}
           <div className="invoices-dashboard__details">
             <div className="invoices-dashboard__metric">
               <div className="invoices-dashboard__label">Total Sales ({filter})</div>
@@ -188,7 +176,6 @@ export function InvoicesDashboard() {
             </div>
           </div>
 
-          {/* Chart */}
           <div className="invoices-dashboard__chart">
             {!loading && chartData.length > 0 && (
               <ResponsiveContainer width="100%" height={260}>
@@ -231,7 +218,7 @@ export function InvoicesDashboard() {
                   />
                   <Bar
                     dataKey="total"
-                    fill="var(--primary)" // Use theme variable
+                    fill="var(--primary)"
                     radius={[6, 6, 0, 0]}
                     isAnimationActive
                     animationDuration={600}

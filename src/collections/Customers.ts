@@ -1,8 +1,8 @@
-import type { CollectionConfig } from 'payload' // Corrected import path
-// Removed 'path' as it's no longer used
-import type { Customer } from '../payload-types' // Removed 'Media' as it's no longer used
+import type { CollectionConfig } from 'payload' 
 
-// The 'renameLicenseFile' function has been completely removed.
+import type { Customer } from '../payload-types' 
+
+
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
@@ -42,7 +42,7 @@ export const Customers: CollectionConfig = {
         return data
       },
     ],
-    // Removed 'renameLicenseFile' from the afterChange array
+    
     afterChange: [],
   },
 
@@ -101,7 +101,7 @@ export const Customers: CollectionConfig = {
       },
     },
 
-    // License Uploader UI Component
+    
     {
       name: 'licenseUploader',
       type: 'ui',
@@ -112,7 +112,7 @@ export const Customers: CollectionConfig = {
       },
     },
 
-    // Hidden license upload field (populated by the UI component)
+    
     {
       name: 'license',
       type: 'upload',
@@ -123,7 +123,7 @@ export const Customers: CollectionConfig = {
       },
     },
 
-    // New field to track if license was auto-processed
+    
     {
       name: 'licenseAutoProcessed',
       type: 'checkbox',
@@ -135,7 +135,7 @@ export const Customers: CollectionConfig = {
       },
     },
 
-    // New field to store OCR confidence/quality
+    
     {
       name: 'ocrConfidence',
       type: 'number',

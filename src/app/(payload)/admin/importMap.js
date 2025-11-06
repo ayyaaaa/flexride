@@ -1,4 +1,5 @@
 import { default as default_4c064c98bac1526dabe7df42643e9fa3 } from '@/admin/RentalsLiveUpdater'
+import { default as default_97d85ab5b51789e78b186ebd21e1ecf7 } from '@/admin/ReturnTimeline'
 import { default as default_ef08382556723a6fb290762b65c3473e } from '@/admin/LatestVehiclePhotos'
 import { default as default_58dc42f0dbbe12b4bf841d3485a15e35 } from '@/admin/LicenseUploader'
 import { default as default_8224bef2c869c39d08da64d87f4931c4 } from '@/admin/InvoicesLiveUpdater'
@@ -12,6 +13,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 
 export const importMap = {
   "@/admin/RentalsLiveUpdater#default": default_4c064c98bac1526dabe7df42643e9fa3,
+  "@/admin/ReturnTimeline#default": default_97d85ab5b51789e78b186ebd21e1ecf7,
   "@/admin/LatestVehiclePhotos#default": default_ef08382556723a6fb290762b65c3473e,
   "@/admin/LicenseUploader#default": default_58dc42f0dbbe12b4bf841d3485a15e35,
   "@/admin/InvoicesLiveUpdater#default": default_8224bef2c869c39d08da64d87f4931c4,

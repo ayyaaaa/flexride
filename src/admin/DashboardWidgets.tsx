@@ -1,30 +1,20 @@
-// ========================================
-// DashboardWidgets.tsx
-// Updated with correct Collapsible logic for all widgets
-// ========================================
 'use client'
 import React, { useEffect, useState } from 'react'
 import { Pill, Collapsible } from '@payloadcms/ui'
 import { Timer, TriangleAlert, PackageCheck, CreditCard } from 'lucide-react'
 
-// ========================================
-// Today's Pickups Widget
-// ========================================
 export function DashboardTodaysPickups() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
 
-  // --- Collapsible State Logic ---
   const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
   useEffect(() => {
-    // This runs only on the client
     setIsClient(true)
     setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
   }, [])
 
-  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchTodayPickups = async () => {
       try {
@@ -61,8 +51,8 @@ export function DashboardTodaysPickups() {
 
   return (
     <Collapsible
-      key={isClient ? 'client' : 'server'} // Force re-mount on client
-      className="todays-pickups" // Class for SCSS grid
+      key={isClient ? 'client' : 'server'}
+      className="todays-pickups"
       header={header}
       initCollapsed={isCollapsed}
     >
@@ -100,14 +90,10 @@ export function DashboardTodaysPickups() {
   )
 }
 
-// ========================================
-// Expiring Rentals Widget
-// ========================================
 export function DashboardExpiringRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
 
-  // --- Collapsible State Logic ---
   const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
@@ -116,7 +102,6 @@ export function DashboardExpiringRentals() {
     setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
   }, [])
 
-  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchExpiring = async () => {
       try {
@@ -153,7 +138,7 @@ export function DashboardExpiringRentals() {
   return (
     <Collapsible
       key={isClient ? 'client' : 'server'}
-      className="expiring-rentals" // Class for SCSS grid
+      className="expiring-rentals"
       header={header}
       initCollapsed={isCollapsed}
     >
@@ -192,14 +177,10 @@ export function DashboardExpiringRentals() {
   )
 }
 
-// ========================================
-// Overdue Rentals Widget
-// ========================================
 export function DashboardOverdueRentals() {
   const [loading, setLoading] = useState(true)
   const [rentals, setRentals] = useState<any[]>([])
 
-  // --- Collapsible State Logic ---
   const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
@@ -208,7 +189,6 @@ export function DashboardOverdueRentals() {
     setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
   }, [])
 
-  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchOverdue = async () => {
       try {
@@ -243,7 +223,7 @@ export function DashboardOverdueRentals() {
   return (
     <Collapsible
       key={isClient ? 'client' : 'server'}
-      className="overdue-rentals" // Class for SCSS grid
+      className="overdue-rentals"
       header={header}
       initCollapsed={isCollapsed}
     >
@@ -276,14 +256,10 @@ export function DashboardOverdueRentals() {
   )
 }
 
-// ========================================
-// Unpaid Invoices Widget
-// ========================================
 export function DashboardUnpaidInvoices() {
   const [loading, setLoading] = useState(true)
   const [invoices, setInvoices] = useState<any[]>([])
 
-  // --- Collapsible State Logic ---
   const [isClient, setIsClient] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
@@ -292,7 +268,6 @@ export function DashboardUnpaidInvoices() {
     setIsCollapsed(window.matchMedia('(max-width: 768px)').matches)
   }, [])
 
-  // --- Data Fetching Logic ---
   useEffect(() => {
     const fetchUnpaid = async () => {
       try {
@@ -325,7 +300,7 @@ export function DashboardUnpaidInvoices() {
   return (
     <Collapsible
       key={isClient ? 'client' : 'server'}
-      className="unpaid-invoices" // Class for SCSS grid
+      className="unpaid-invoices"
       header={header}
       initCollapsed={isCollapsed}
     >
