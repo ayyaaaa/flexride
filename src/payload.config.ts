@@ -17,6 +17,8 @@ import { VehicleMaintenance } from './collections/VehicleMaintenance'
 import { Reports } from './collections/Reports'
 import { Expenses } from './collections/Expenses'
 import { ExpenseTypes } from './collections/ExpenseTypes'
+import { Payrolls } from './collections/Payroll'
+import { Employees } from './collections/Employees'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -35,11 +37,10 @@ export default buildConfig({
           path: '/admin/DashboardLayout',
         },
       ],
-      beforeLogin: [
-        {
-          path: '/admin/ErrorBoundaryWrapper',
-        },
-      ],
+      graphics: {
+        Icon: '/admin/icon',
+        Logo: '/admin/logo',
+      },
     },
   },
   secret: process.env.PAYLOAD_SECRET || '',
@@ -56,6 +57,8 @@ export default buildConfig({
     Reports,
     Expenses,
     ExpenseTypes,
+    Employees,
+    Payrolls,
   ],
 
   editor: lexicalEditor(),

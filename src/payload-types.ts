@@ -78,6 +78,8 @@ export interface Config {
     reports: Report;
     expenses: Expense;
     'expense-types': ExpenseType;
+    employees: Employee;
+    payrolls: Payroll;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -95,6 +97,8 @@ export interface Config {
     reports: ReportsSelect<false> | ReportsSelect<true>;
     expenses: ExpensesSelect<false> | ExpensesSelect<true>;
     'expense-types': ExpenseTypesSelect<false> | ExpenseTypesSelect<true>;
+    employees: EmployeesSelect<false> | EmployeesSelect<true>;
+    payrolls: PayrollsSelect<false> | PayrollsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -470,6 +474,39 @@ export interface ExpenseType {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employees".
+ */
+export interface Employee {
+  id: number;
+  name: string;
+  accountNumber: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payrolls".
+ */
+export interface Payroll {
+  id: number;
+  title?: string | null;
+  month: string;
+  bankCommission?: number | null;
+  commissionAmount?: number | null;
+  totalSalary?: number | null;
+  grandTotal?: number | null;
+  entries?:
+    | {
+        employee: number | Employee;
+        amount: number;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -518,6 +555,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'expense-types';
         value: number | ExpenseType;
+      } | null)
+    | ({
+        relationTo: 'employees';
+        value: number | Employee;
+      } | null)
+    | ({
+        relationTo: 'payrolls';
+        value: number | Payroll;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -863,6 +908,37 @@ export interface ExpensesSelect<T extends boolean = true> {
 export interface ExpenseTypesSelect<T extends boolean = true> {
   name?: T;
   description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employees_select".
+ */
+export interface EmployeesSelect<T extends boolean = true> {
+  name?: T;
+  accountNumber?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payrolls_select".
+ */
+export interface PayrollsSelect<T extends boolean = true> {
+  title?: T;
+  month?: T;
+  bankCommission?: T;
+  commissionAmount?: T;
+  totalSalary?: T;
+  grandTotal?: T;
+  entries?:
+    | T
+    | {
+        employee?: T;
+        amount?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

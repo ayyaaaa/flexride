@@ -62,7 +62,7 @@ export default function InvoicePDFButton() {
         doc.text(dueDate, 180, infoY + 12, { align: 'right' })
 
         const clientY = 95
-        doc.setFillColor(accent[0], accent[1], accent[2])
+        doc.setFillColor(accent[0], accent[0], accent[0])
         doc.rect(20, clientY - 8, 170, 8, 'F')
         doc.setFont('helvetica', 'bold')
         doc.text('ISSUED TO:', 22, clientY - 2)
@@ -81,7 +81,7 @@ export default function InvoicePDFButton() {
         doc.setTextColor(0, 0, 0)
         doc.text('DESCRIPTION', 25, startY + 7)
         doc.text('UNIT PRICE', 115, startY + 7)
-        doc.text('QTY', 145, startY + 7)
+        doc.text('DRTN', 145, startY + 7)
         doc.text('TOTAL', 180, startY + 7, { align: 'right' })
 
         doc.setFont('helvetica', 'normal')
@@ -107,7 +107,7 @@ export default function InvoicePDFButton() {
 
         doc.setFont('helvetica', 'bold')
         doc.setFontSize(13)
-        doc.text('TOTAL:', 140, totalY + 17)
+        doc.text('TOTAL:', 130, totalY + 17)
         doc.text(`${((invoice.totalPrice || 0) + tax).toFixed(2)} MVR`, 180, totalY + 17, {
           align: 'right',
         })
@@ -122,9 +122,9 @@ export default function InvoicePDFButton() {
         doc.text('Account No: 0123 4567 8901', 22, bankY + 18)
 
         doc.setFont('helvetica', 'bold')
-        doc.text('THANK YOU', 180, bankY, { align: 'right' })
+        doc.text('THANK YOU FOR RIDING WITH US', 180, bankY, { align: 'right' })
         doc.setFont('helvetica', 'italic')
-        doc.text('Authorized Signature', 180, bankY + 25, { align: 'right' })
+        doc.text('Digitally Generated Invoice', 180, bankY + 25, { align: 'right' })
 
         doc.save(`Invoice-${invoice.invoiceNumber || id}.pdf`)
       } catch (err) {

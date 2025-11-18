@@ -17,9 +17,6 @@ export const Rentals: CollectionConfig = {
       admin: { components: { Field: '@/admin/RentalsLiveUpdater' } },
     },
 
-    
-    
-    
     {
       name: 'customerName',
       type: 'relationship',
@@ -31,9 +28,6 @@ export const Rentals: CollectionConfig = {
     { name: 'licenseNumber', type: 'text', label: 'Customer License Number', required: true },
     { name: 'contactNo', type: 'text', label: 'Contact Number', required: true },
 
-    
-    
-    
     {
       name: 'vehiclePhotos',
       type: 'relationship',
@@ -51,9 +45,6 @@ export const Rentals: CollectionConfig = {
       },
     },
 
-    
-    
-    
     {
       name: 'motorcycle',
       type: 'relationship',
@@ -90,9 +81,6 @@ export const Rentals: CollectionConfig = {
 
     { name: 'returnDate', type: 'date', label: 'Return Date' },
 
-    
-    
-    
     { name: 'totalPrice', type: 'number', label: 'Total Price (MVR)' },
 
     { name: 'discount', type: 'number', label: 'Discount (MVR)', defaultValue: 0 },
@@ -132,7 +120,6 @@ export const Rentals: CollectionConfig = {
       defaultValue: 'active',
     },
 
-    
     {
       name: 'returnedAt',
       type: 'date',
@@ -167,7 +154,6 @@ export const Rentals: CollectionConfig = {
           throw new APIError('Upload at least 2 photos.', 400)
         }
 
-        
         if (inputData.customerName) {
           try {
             const customer = await req.payload.findByID({
@@ -193,7 +179,6 @@ export const Rentals: CollectionConfig = {
           }
         }
 
-        
         if (inputData.pickupDate && totalDuration > 0) {
           const start = new Date(inputData.pickupDate)
           const ret = new Date(start)
@@ -213,7 +198,6 @@ export const Rentals: CollectionConfig = {
           inputData.transferSlip = null
         }
 
-        
         if (inputData.status === 'returned' && originalDoc?.status !== 'returned') {
           inputData.returnedAt = new Date().toISOString()
         }
@@ -221,7 +205,6 @@ export const Rentals: CollectionConfig = {
           inputData.returnedAt = null
         }
 
-        
         const now = new Date()
         const returnDate = inputData.returnDate ? new Date(inputData.returnDate) : null
 
@@ -279,6 +262,7 @@ export const Rentals: CollectionConfig = {
     ],
 
     afterChange: [
+      // 1. UPDATE VEHICLE STATUS (Existing logic)
       async ({ doc, req, previousDoc, operation }) => {
         const motorcycleId =
           typeof doc.motorcycle === 'object' && doc.motorcycle !== null
@@ -288,11 +272,9 @@ export const Rentals: CollectionConfig = {
         if (!motorcycleId) return
 
         try {
-          
           let newStatus: 'available' | 'in_use' | 'maintenance' =
             doc.status === 'returned' ? 'available' : 'in_use'
 
-          
           if (newStatus === 'available') {
             const openMaintenance = await req.payload.find({
               collection: 'vehicleMaintenance',
@@ -310,7 +292,6 @@ export const Rentals: CollectionConfig = {
             }
           }
 
-          
           const vehicle = await req.payload.findByID({
             collection: 'vehicles',
             id: motorcycleId,
@@ -325,6 +306,80 @@ export const Rentals: CollectionConfig = {
           }
         } catch (err) {
           console.error('Error updating vehicle status in Rentals afterChange hook:', err)
+        }
+      },
+
+      // 2. AUTO-CREATE INVOICE (New Logic)
+      async ({ doc, req }) => {
+        // Trigger only if there is a paid amount
+        if (!doc.paid || doc.paid <= 0) return
+
+        try {
+          // Check for existing invoice for this rental ID to prevent duplicates
+          const existingInvoice = await req.payload.find({
+            collection: 'invoices',
+            where: {
+              rental: { equals: doc.id },
+            },
+            limit: 1,
+            depth: 0,
+          })
+
+          if (existingInvoice.docs.length > 0) {
+            // Invoice already exists, no need to create another
+            return
+          }
+
+          // Fetch Customer Name (Handle string ID vs object population)
+          let customerNameStr = ''
+          const customerId =
+            typeof doc.customerName === 'object' ? doc.customerName.id : doc.customerName
+
+          if (customerId) {
+            const customerDoc = await req.payload.findByID({
+              collection: 'customers',
+              id: customerId,
+            })
+            customerNameStr = customerDoc.name
+          }
+
+          // Fetch Vehicle Model (Handle string ID vs object population)
+          let vehicleModelStr = ''
+          const vehicleId = typeof doc.motorcycle === 'object' ? doc.motorcycle.id : doc.motorcycle
+
+          if (vehicleId) {
+            const vehicleDoc = await req.payload.findByID({
+              collection: 'vehicles',
+              id: vehicleId,
+            })
+            // Updated to use 'model' based on your Vehicles collection
+            vehicleModelStr = vehicleDoc.model || 'Unknown Model'
+          }
+
+          // Determine Invoice Status
+          const invoiceStatus = (doc.unpaid || 0) > 0 ? 'unpaid' : 'paid'
+
+          // Create the Invoice
+          await req.payload.create({
+            collection: 'invoices',
+            data: {
+              rental: doc.id,
+              customerName: customerNameStr,
+              vehicle: vehicleModelStr,
+              pickupDate: doc.pickupDate,
+              returnDate: doc.returnDate,
+              duration: doc.duration,
+              totalPrice: doc.totalPrice,
+              status: invoiceStatus,
+              paymentMethod: doc.paymentMethod,
+              transferSlip: doc.transferSlip,
+              // invoiceNumber is auto-generated in Invoices.ts
+            },
+          })
+
+          console.log(`Invoice automatically created for Rental ID: ${doc.id}`)
+        } catch (err) {
+          console.error('Error auto-creating invoice in Rentals afterChange hook:', err)
         }
       },
     ],
