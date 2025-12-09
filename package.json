@@ -40,7 +40,7 @@
     "jspdf": "^3.0.3",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.546.0",
-    "next": "15.4.4",
+    "next": "15.4.8",
     "node-fetch": "^3.3.2",
     "payload": "3.59.1",
     "postcss": "^8.5.6",
